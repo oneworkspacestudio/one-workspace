@@ -20,3 +20,9 @@ app release passed native Chrome at 320–1280px, repeat capture, queue,
 filters, persisted avatar, account isolation, CSRF and deletion. The
 provider contract used a mocked response. Physical camera and credentialed
 AI testing remain unverified.
+
+
+The first synthetic installer rehearsal exposed an initialization ordering bug.
+Drive created the photo subfolder before apphost created its ownership marker.
+The manager now initializes apphost's empty Wardrobe data folder before
+registering the photo source. The failed rehearsal used synthetic data only.

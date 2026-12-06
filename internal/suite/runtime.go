@@ -366,7 +366,7 @@ func (rt *Runtime) start(ctx context.Context, app catalog.App) (startErr error) 
 		}
 	}
 	if app.ID == "drive" {
-		if e := wardrobePhotos.ensure(rt.Config); e != nil {
+		if e := ensureWardrobeDriveSource(rt.Config); e != nil {
 			return e
 		}
 		if e := ensureClipsDriveSource(rt.Config); e != nil {

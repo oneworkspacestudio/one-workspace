@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/oneworkspacestudio/one-workspace/internal/catalog"
+	"github.com/oneworkspacestudio/one-workspace/pkg/apphost"
 )
 
 func TestWardrobeDriveSourceAndSelection(t *testing.T) {
@@ -33,18 +34,21 @@ func TestWardrobeDriveSourceAndSelection(t *testing.T) {
 		}
 	}
 	save(c.Files)
-	if err := wardrobePhotos.ensure(c); err != nil {
+	if err := ensureWardrobeDriveSource(c); err != nil {
 		t.Fatal(err)
 	}
 	if err := wardrobePhotos.verify(c, false); err != nil {
 		t.Fatal(err)
+	}
+	if err := apphost.PrepareData(appWorkingDir(c, "wardrobe"), "wardrobe"); err != nil {
+		t.Fatalf("photo source was created before apphost initialization: %v", err)
 	}
 	config := wardrobePhotos.config(c)["config"].(map[string]any)
 	if config["defaultEnabled"].(bool) {
 		t.Fatal("private photos were granted by default")
 	}
 	save(c.Data)
-	if err := wardrobePhotos.ensure(c); err == nil {
+	if err := ensureWardrobeDriveSource(c); err == nil {
 		t.Fatal("broad alias to private photos was accepted")
 	}
 	if wardrobePhotos.capability("synthetic") == clipsCapability("synthetic") {

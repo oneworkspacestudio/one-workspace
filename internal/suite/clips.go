@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/oneworkspacestudio/one-workspace/internal/platform"
+	"github.com/oneworkspacestudio/one-workspace/pkg/apphost"
 	"io"
 	"net"
 	"net/http"
@@ -56,6 +57,23 @@ func (source scopedPhotoSource) config(c Config) map[string]any {
 // The dedicated source is outside every broad source. Quantum's physical scope
 // containment, rather than case-sensitive folder ACLs, isolates each account.
 func ensureClipsDriveSource(c Config) error { return clipsPhotos.ensure(c) }
+
+func ensureWardrobeDriveSource(c Config) error {
+	if _, installed := c.Catalog.Find("wardrobe"); !installed {
+		return nil
+	}
+	data := appWorkingDir(c, "wardrobe")
+	// apphost accepts only an empty new data directory. Initialize it before
+	// Drive creates the photo source that Wardrobe stores inside it.
+	if _, err := os.Lstat(filepath.Join(data, "app.json")); errors.Is(err, os.ErrNotExist) {
+		if err := apphost.PrepareData(data, "wardrobe"); err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	return wardrobePhotos.ensure(c)
+}
 
 func (source scopedPhotoSource) ensure(c Config) error {
 	if _, ok := c.Catalog.Find(source.id); !ok {
