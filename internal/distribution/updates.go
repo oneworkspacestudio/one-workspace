@@ -96,6 +96,7 @@ var updateGroups = []updateGroup{
 	{"sunnymoon", "Sunny & Moon", "one-workspace", []string{"sunnymoon"}},
 	{"froststock", "Froststock", "froststock", []string{"froststock"}},
 	{"gamestudio", "Game Studio", "one-workspace", []string{"gamestudio"}},
+	{"wardrobe", "My Wardrobe", "my-wardrobe", []string{"wardrobe"}},
 	{"fieldnotes", "AI Fieldnotes", "one-workspace", []string{"fieldnotes"}},
 	{"mymusic", "Vuno", "one-workspace", []string{"mymusic"}},
 	{"websearch", "Web Search", "one-workspace", []string{"websearch"}},
@@ -315,6 +316,9 @@ func updatePackageOwner(id string) string {
 	}
 	if id == "froststock" || strings.HasPrefix(id, "froststock-") {
 		return "froststock"
+	}
+	if id == "wardrobe" || strings.HasPrefix(id, "wardrobe-") {
+		return "wardrobe"
 	}
 	if id == "fieldnotes" || strings.HasPrefix(id, "fieldnotes-") {
 		return "fieldnotes"

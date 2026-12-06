@@ -75,6 +75,7 @@ func Icon(app string) string {
 		"sunnymoon":     "sunny_moon",
 		"froststock":    "froststock",
 		"gamestudio":    "game_studio",
+		"wardrobe":      "my_wardrobe",
 		"fieldnotes":    "ai_fieldnotes",
 		"mymusic":       "my_music_studio",
 		"pet":           "pet",

@@ -208,6 +208,8 @@ func NewConfig(r Request, c catalog.Catalog) Config {
 			app.Port = r.Port + 57
 		case "froststock":
 			app.Port = r.Port + 58
+		case "wardrobe":
+			app.Port = r.Port + 61
 		case "fieldnotes":
 			app.Port = r.Port + 60
 		case "mymusic":

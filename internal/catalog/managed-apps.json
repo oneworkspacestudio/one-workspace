@@ -493,6 +493,17 @@
       "updateGroup": "fieldnotes",
       "recovery": "app",
       "sinceIntegration": 24
+    },
+    {
+      "id": "wardrobe",
+      "name": "My Wardrobe",
+      "route": "/wardrobe",
+      "repository": "oneworkspacestudio/my-wardrobe",
+      "oidc": true,
+      "foundation": true,
+      "updateGroup": "wardrobe",
+      "recovery": "app",
+      "sinceIntegration": 25
     }
   ]
 }

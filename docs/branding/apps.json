@@ -355,5 +355,12 @@
     "name": "Vuno",
     "description": "Generate songs, arrange tracks and export a mix.",
     "url": "https://github.com/oneworkspacestudio/one-workspace/blob/main/cmd/mymusic/README.md"
+  },
+  {
+    "id": "wardrobe",
+    "icon": "my_wardrobe",
+    "name": "My Wardrobe",
+    "description": "Photograph your clothes, organize them in My Drive and preview outfits.",
+    "url": "https://github.com/oneworkspacestudio/my-wardrobe"
   }
 ]

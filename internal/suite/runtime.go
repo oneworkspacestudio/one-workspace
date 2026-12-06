@@ -243,6 +243,11 @@ func (rt *Runtime) command(app catalog.App) *exec.Cmd {
 				cmd.Env = append(cmd.Env, "AISERVICE_MYAI_TOKEN="+myaiCapability("ai-service:"+myai.Secret))
 			}
 		}
+		if app.ID == "wardrobe" {
+			cmd.Env = append(cmd.Env, "MYWARDROBE_DRIVE_ROOT="+wardrobeRoot(c),
+				fmt.Sprintf("MYWARDROBE_DRIVE_GUARD_URL=http://127.0.0.1:%d/_integration/wardrobe/storage", c.Port),
+				"MYWARDROBE_DRIVE_GUARD_TOKEN="+wardrobePhotos.capability(client.Secret))
+		}
 		if app.ID == "fieldnotes" {
 			if search, ok := c.Catalog.Find("websearch"); ok {
 				cmd.Env = append(cmd.Env, fmt.Sprintf("FIELDNOTES_BROWSER_URL=http://127.0.0.1:%d", search.Port))
@@ -361,6 +366,9 @@ func (rt *Runtime) start(ctx context.Context, app catalog.App) (startErr error) 
 		}
 	}
 	if app.ID == "drive" {
+		if e := wardrobePhotos.ensure(rt.Config); e != nil {
+			return e
+		}
 		if e := ensureClipsDriveSource(rt.Config); e != nil {
 			return e
 		}
