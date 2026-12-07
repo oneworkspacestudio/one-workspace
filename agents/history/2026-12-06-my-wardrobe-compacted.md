@@ -57,3 +57,23 @@ Use the public installer with Workspace and Wardrobe selected once
 storage is available. Verify the transaction, payload digests, MyAccounts
 configuration, private Drive source and public route before claiming host
 delivery.
+
+## Guided photo cutouts, 2026-12-07
+
+My Wardrobe preview.2 from `fdd566277443cf7e4b97e8e56ab10dcdec8ad8b3`
+adds a per-account setting to frame tops and bottoms with the camera or a
+library photo. The Fitting room uses the saved photo layer and falls back
+to the illustration for garments without a compatible cutout. The schema
+migration preserves existing entries. The photo files share the existing
+account-scoped My Drive source.
+
+The independently published release and private My Git mirror carry the
+same tag and source. The suite component lock uses the verified preview.2
+archive. The public updater channel promotes that app release under the
+existing Workspace preview.146 contract, with no suite asset replacements.
+On a fresh synthetic preview.146 installation, the protected preview.1
+to preview.2 update accepted all five exact payloads, preserved existing
+garments and unrelated apps, and exposed the cutout through signed-in
+MyAccounts and scoped Drive. Rollback restored preview.1 and its data.
+Chrome used simulated camera input. The primary host still requires space
+for the protected recovery copy before deployment.
