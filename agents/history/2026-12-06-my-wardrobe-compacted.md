@@ -119,3 +119,18 @@ The signed-in managed app uses the existing Workspace preview.146 contract.
 The five verified payloads are provided by the public app release. The suite
 component lock pins its Windows archive and the public update channel advertises
 the same four verified release files.
+
+The public channel at `4a69418` matched the committed bytes. The source and
+release tag also synchronized to My Git. A fresh isolated Workspace preview.146
+setup installed Accounts, Drive and Wardrobe, and the supported installer
+applied the public preview.4 update from preview.2 after verifying the recovery
+copy. All five installed payloads matched the release. Under MyAccounts, the
+updated app kept the earlier garment, key and cutout setting, preserved a
+cancelled draft and saved a new photo cutout. The verified rollback restored
+preview.2 and its data.
+
+The second machine installed preview.4 through Workspace Updates. Its final
+receipt retained a verified recovery copy, and all 48 services were healthy.
+The updater confirmed My Wardrobe was up to date. The signed-in app served the
+release asset names, and the native Photo library field was enabled after
+selecting T-shirt.
