@@ -97,3 +97,11 @@ the image request and its saved text. The current app contract and Workspace
 manager are unchanged. The standard catalogue adapter verified all five
 payloads of the anonymously downloaded app archive. The preview.3 source and
 tag synced to My Git.
+The public update channel at `9dc6b6f` advertised the exact preview.3 app
+archive. The protected synthetic update verified all five payloads, kept the
+existing wardrobe, account, photo cutout preference and OpenAI key, and
+passed a MyAccounts library upload and DeepSeek settings check. Rollback
+restored preview.2 and its data. The second machine then accepted the same
+app-only update from Workspace Updates. Its completion receipt retained a
+verified recovery copy. All 48 services were healthy, and the authenticated
+Wardrobe displayed DeepSeek settings and the preview.3 asset names.
