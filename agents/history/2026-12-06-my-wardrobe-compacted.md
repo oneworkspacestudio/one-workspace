@@ -26,3 +26,34 @@ The first synthetic installer rehearsal exposed an initialization ordering bug.
 Drive created the photo subfolder before apphost created its ownership marker.
 The manager now initializes apphost's empty Wardrobe data folder before
 registering the photo source. The failed rehearsal used synthetic data only.
+
+## Verified delivery
+
+[My Wardrobe preview.1](https://github.com/oneworkspacestudio/my-wardrobe/releases/tag/v0.1.0-preview.1)
+was published from `de222513486bd10de4bedb89ba66ef3481eeee17`. All four
+release assets and the anonymous Windows archive were verified. The private
+My Git mirror synced the release source and tag.
+
+[Workspace preview.146](https://github.com/oneworkspacestudio/one-workspace/releases/tag/v0.3.0-preview.146)
+was published from `098df99e52229923d37f4454e0877086e391e876`. The signed
+publisher verified 963 assets and the anonymous companion APK. Channel
+commit `f5a62e6` promoted both releases. The ordinary anonymous installer
+downloaded and verified the full bundle and selected Wardrobe preview.1.
+GitHub Actions remained disabled. The initial rate limit was handled by
+resuming the matching draft with serial uploads and the hourly delay.
+
+Fresh selection and omission, MyAccounts sign-in, shared picker, scoped
+photo upload and visible My Drive source, logout revocation, app-only
+update and rollback passed. Workspace 145-to-146 preserved the synthetic
+owner, issuer, installed apps and ordinary file, and recovered to 145.
+The previous installer rejected integration 25. Synthetic services were
+stopped and their test roots removed. Evidence is in the release acceptance
+asset and local delivery receipts.
+
+The primary host's official update planner offers Workspace 146 and all
+five Wardrobe payloads. Deployment awaits NTFS space for the protected
+recovery copy and existing service restart. No owner update was submitted.
+Use the public installer with Workspace and Wardrobe selected once
+storage is available. Verify the transaction, payload digests, MyAccounts
+configuration, private Drive source and public route before claiming host
+delivery.
