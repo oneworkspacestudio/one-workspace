@@ -86,3 +86,14 @@ signed in, and confirmed photo cutouts default to off. The local rebuild
 served as verification only. The published Workspace suite stayed at
 preview.146. The primary host was still on preview.144 with insufficient
 C: space, so no deployment to that installation proceeded.
+## Photo library and DeepSeek, 2026-12-07
+
+My Wardrobe preview.3 from `c5bb674caac90202b599b3c8a543671ede893628`
+keeps Add garment open when the Photo library picker is cancelled. Chromium
+and WebKit phone emulation verified reopening the picker, aligning a T-shirt
+photo and saving. DeepSeek Flash describes selected garment photos on request.
+The server protects separate provider keys. Mocked provider tests verified
+the image request and its saved text. The current app contract and Workspace
+manager are unchanged. The standard catalogue adapter verified all five
+payloads of the anonymously downloaded app archive. The preview.3 source and
+tag synced to My Git.
