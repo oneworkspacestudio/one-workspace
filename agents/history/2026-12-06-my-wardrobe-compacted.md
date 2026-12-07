@@ -77,3 +77,12 @@ garments and unrelated apps, and exposed the cutout through signed-in
 MyAccounts and scoped Drive. Rollback restored preview.1 and its data.
 Chrome used simulated camera input. The primary host still requires space
 for the protected recovery copy before deployment.
+The public channel at `b1e3469` matched its committed bytes and advertised
+the verified preview.2 archive. The normal unauthenticated installer
+downloaded and applied it in place, then passed the signed-in camera and
+Drive checks. The ordinary rebuild validated all 49 apps and 949 packages,
+and a fresh install from that build accepted all five Wardrobe payloads,
+signed in, and confirmed photo cutouts default to off. The local rebuild
+served as verification only. The published Workspace suite stayed at
+preview.146. The primary host was still on preview.144 with insufficient
+C: space, so no deployment to that installation proceeded.
