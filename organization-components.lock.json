@@ -323,5 +323,5 @@
     "sha256": "6c9925ffddc74e51e06dcd3f242c7be44fc066bd3888296f3d842ceefdc1688e"
   },
   "wardrobeSeed": {"repository": "oneworkspacestudio/one-workspace", "tag": "v0.3.0-preview.145", "asset": "workspace-bundle.zip", "sha256": "c3cc5f81067080fc141f2b86438c4ec037460ba1633ea58775c3c676f6f415e2"},
-  "myWardrobe": {"repository": "oneworkspacestudio/my-wardrobe", "tag": "v0.1.0-preview.3", "asset": "MyWardrobe-windows-amd64.zip", "sha256": "6c069869015f9add20de403ce5b13fd3f6c1784bb3e7590c828a9e27a4e50739"}
+  "myWardrobe": {"repository": "oneworkspacestudio/my-wardrobe", "tag": "v0.1.0-preview.4", "asset": "MyWardrobe-windows-amd64.zip", "sha256": "dd13050e33ab681d013207a3a9bcc7a17c52176f7c13c6fd7ed620b39fe259f9"}
 }

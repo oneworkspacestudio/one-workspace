@@ -105,3 +105,17 @@ restored preview.2 and its data. The second machine then accepted the same
 app-only update from Workspace Updates. Its completion receipt retained a
 verified recovery copy. All 48 services were healthy, and the authenticated
 Wardrobe displayed DeepSeek settings and the preview.3 asset names.
+
+## Android system file chooser, 2026-12-07
+
+My Wardrobe preview.4 from `0f2af6bc0e242c52804435d9abe290af3bc37d1a`
+shows the native Choose File control under Photo library. Chrome on an
+isolated Android 15 emulator opened the Android chooser and kept the selected
+type and name after Back. The emulator's system Media picker timed out after
+launch. A Windows Chrome mobile regression verified reopening, rejecting a
+non-image, aligning and saving two garment types, and displaying their cutouts.
+
+The signed-in managed app uses the existing Workspace preview.146 contract.
+The five verified payloads are provided by the public app release. The suite
+component lock pins its Windows archive and the public update channel advertises
+the same four verified release files.
