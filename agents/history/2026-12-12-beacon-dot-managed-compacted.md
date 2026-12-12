@@ -20,3 +20,15 @@ Target suite release is v0.3.0-preview.147. Its normal build pins the public
 preview.146 seed and the previously promoted Wardrobe preview.4 package.
 Targeted native authentication and engine regressions cover owner-only
 configuration, CSRF, account isolation, secret-free responses and sign-out.
+
+## Managed acceptance
+
+The standard build verified the full registry of 50 apps and 980 packages.
+All 31 Beacon-owned payloads match the installer catalog. Fresh Windows NTFS
+setup and a protected preview.146-to-.147 upgrade opened Beacon Dot through
+MyAccounts and showed the owner provider panel at desktop and phone widths.
+The previous installer refused integration 26. Supported rollback restored
+preview.146 and the synthetic file and app selection. Provider testing used
+synthetic settings and fixtures. The owner installations were outside these
+acceptance runs.
+
