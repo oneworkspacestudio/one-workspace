@@ -13,18 +13,20 @@ class PublisherWindowsArguments(unittest.TestCase):
     def test_publisher_requires_current_complete_inventory(self):
         registry=json.loads((publisher.ROOT/'internal/catalog/managed-apps.json').read_text())['apps']
         apps=[dict(id=a['id'],name=a['name'],route=a['route'],oidc=a['oidc'],source='https://github.com/'+a['repository']+'/releases/tag/test') for a in registry if not a.get('independentDistribution')]
-        publisher.validate_managed_catalog(dict(installerIntegration=25,apps=apps))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='wardrobe']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=23,apps=apps))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=16,apps=apps))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='podcasts']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='gamestudio']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='pet']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='books']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='aiservice']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='sunnymoon']))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=apps,packages={'froststock':{}}))
-        with self.assertRaises(RuntimeError):publisher.validate_managed_catalog(dict(installerIntegration=25,apps=[a for a in apps if a['id']!='mymusic']))
+        packages = {key: dict(file=path) for key, path in publisher.beacon_package_paths().items()}
+        candidate = dict(installerIntegration=26, apps=apps, packages=packages)
+        publisher.validate_managed_catalog(candidate)
+        for missing in ('beacon', 'wardrobe', 'podcasts', 'gamestudio', 'pet', 'books', 'aiservice', 'sunnymoon', 'mymusic'):
+            with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'inventory differs'):
+                publisher.validate_managed_catalog({**candidate, 'apps': [a for a in apps if a['id'] != missing]})
+        for older in (16, 23, 25):
+            with self.subTest(older=older), self.assertRaisesRegex(RuntimeError, 'current installer contract'):
+                publisher.validate_managed_catalog({**candidate, 'installerIntegration': older})
+        with self.assertRaisesRegex(RuntimeError, 'separately distributed'):
+            publisher.validate_managed_catalog({**candidate, 'packages': {**packages, 'froststock': {}}})
+        for missing in ('beacon-node', 'beacon-server-server.mjs', 'beacon-web-index.html'):
+            with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'runtime package missing'):
+                publisher.validate_managed_catalog({**candidate, 'packages': {k: v for k, v in packages.items() if k != missing}})
     def test_large_catalog_uploads_every_asset_once_with_bounded_utf16_commands(self):
         paths = ['C:/Synthetic staging folder \U0001f4e6/' + 'x'*100 + '/workspace-package-' + str(n) + '.bin' for n in range(600)]
         commands = list(publisher.upload_commands('v0.3.0-preview.104', paths))

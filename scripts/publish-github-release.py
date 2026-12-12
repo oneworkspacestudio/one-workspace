@@ -78,8 +78,23 @@ def validate_release_mode(tag, desktop_only, out):
         raise RuntimeError('Remove Android artifacts from the Windows-only staging directory')
 
 
+def beacon_package_paths():
+    engine = ROOT / 'internal/beacondot/engine'
+    paths = {
+        'beacon': 'BeaconDot.exe',
+        'beacon-node': 'BeaconDot/node.exe',
+        'beacon-node-license': 'licenses/BeaconDot-Node-LICENSE.txt',
+        'beacon-guide': 'docs/BeaconDot/guide.md',
+        'beacon-contract': 'docs/BeaconDot/compatibility.json',
+    }
+    for area in ('server', 'web'):
+        for source in (engine / area).iterdir():
+            paths[f'beacon-{area}-{source.name}'] = f'BeaconDot/{area}/{source.name}'
+    return paths
+
+
 def validate_managed_catalog(catalog):
-    if catalog.get('installerIntegration') != 25:
+    if catalog.get('installerIntegration') != 26:
         raise RuntimeError('Use the current installer contract for complete app-owned runtimes')
     registry = json.loads((ROOT / 'internal/catalog/managed-apps.json').read_text(encoding='utf-8'))['apps']
     independent = {a['id'] for a in registry if a.get('independentDistribution')}
@@ -95,6 +110,10 @@ def validate_managed_catalog(catalog):
             raise RuntimeError('Managed app contract drift: ' + expected['id'])
         if not app['source'].startswith('https://github.com/' + expected['repository'] + '/'):
             raise RuntimeError('Managed app source drift: ' + expected['id'])
+    packages = catalog.get('packages', {})
+    for identifier, path in beacon_package_paths().items():
+        if packages.get(identifier, {}).get('file') != path:
+            raise RuntimeError('Beacon Dot runtime package missing or misplaced: ' + identifier)
 
 
 def upload_commands(tag, paths, limit=24000):
