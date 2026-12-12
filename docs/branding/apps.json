@@ -343,6 +343,13 @@
     "url": "https://github.com/oneworkspacestudio/one-workspace/blob/main/docs/FROSTSTOCK.md"
   },
   {
+    "id": "beacon",
+    "icon": "beacon_dot",
+    "name": "Beacon Dot",
+    "description": "Chat with a personal AI assistant using your Workspace account",
+    "url": "https://github.com/oneworkspacestudio/one-workspace/blob/main/docs/BEACON_DOT.md"
+  },
+  {
     "id": "fieldnotes",
     "icon": "ai_fieldnotes",
     "name": "AI Fieldnotes",

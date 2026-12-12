@@ -17,6 +17,7 @@ from gamestudio_component import gamestudio_component
 from mymusic_component import mymusic_component
 from fieldnotes_component import fieldnotes_component
 from wardrobe_component import wardrobe_component
+from beacon_component import beacon_component
 from sunnymoon_component import sunnymoon_component
 from pet_component import pet_component
 from tube_component import tube_replacements
@@ -113,6 +114,13 @@ def main():
  cache=Path(a.cache).resolve();out=Path(a.out).resolve();cache.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
  lock=json.loads((ROOT/'organization-components.lock.json').read_text(encoding='utf-8-sig'))
  candidate = any(value for key, value in vars(a).items() if key.endswith('_candidate'))
+ if a.version == '0.3.0-preview.147' and not candidate:
+  pin = lock['beaconSeed']
+  base = asset(pin, cache, a.seed_archive)
+  wardrobe_pin = lock['myWardrobe']
+  wardrobe = wardrobe_component(asset(wardrobe_pin, cache), cache/'wardrobe', wardrobe_pin)
+  beacon = beacon_component(ROOT, a.go, cache/'beacon', a.version, lock['beaconNode'])
+  return integrated_build(a, pin, base, cache, out, [wardrobe, beacon], integration=26)
  if a.version == '0.3.0-preview.146' and not candidate:
   pin = lock['wardrobeSeed']
   base = asset(pin, cache, a.seed_archive)

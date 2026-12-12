@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$Catalog)
 $ErrorActionPreference='Stop'
 $cat=Get-Content -LiteralPath $Catalog -Raw|ConvertFrom-Json
-if($cat.installerIntegration -notin @(18,19,20,21,22,23,24,25)){throw 'Missing installer compatibility guard for complete app-owned runtimes'}
+if($cat.installerIntegration -notin @(18,19,20,21,22,23,24,25,26)){throw 'Missing installer compatibility guard for complete app-owned runtimes'}
 if($cat.installerIntegration -ge 22){
  $external=@((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../internal/catalog/managed-apps.json') -Raw|ConvertFrom-Json).apps|Where-Object independentDistribution)
  foreach($app in $external){
@@ -29,6 +29,11 @@ if($cat.installerIntegration -ge 24){
 if($cat.installerIntegration -ge 25){
  $wardrobe=$cat.apps|Where-Object id -CEQ 'wardrobe'
  if(-not $wardrobe.oidc -or -not $wardrobe.stripPrefix -or $wardrobe.route -cne '/wardrobe' -or $wardrobe.callback -cne '/wardrobe/auth/callback' -or $wardrobe.port -ne 9051 -or 'accounts' -cnotin $wardrobe.depends -or 'drive' -cnotin $wardrobe.depends -or $cat.packages.wardrobe.file -cne 'MyWardrobe.exe' -or -not $cat.packages.'wardrobe-contract' -or -not $cat.packages.'wardrobe-notices'){throw 'My Wardrobe managed contract is incomplete'}
+}
+if($cat.installerIntegration -ge 26){
+ $beacon=$cat.apps|Where-Object id -CEQ 'beacon'
+ if(-not $beacon.oidc -or -not $beacon.stripPrefix -or $beacon.route -cne '/beacon' -or $beacon.callback -cne '/beacon/auth/callback' -or $beacon.port -ne 9052 -or 'accounts' -cnotin $beacon.depends -or $cat.packages.beacon.file -cne 'BeaconDot.exe'){throw 'Beacon Dot managed launch contract is incomplete'}
+ foreach($owned in @('beacon-node','beacon-node-license','beacon-server-server.mjs','beacon-web-index.html','beacon-contract')){if(-not $cat.packages.$owned){throw "Beacon Dot is missing $owned"}}
 }
 $gameStudio=$cat.apps|Where-Object id -CEQ 'gamestudio'
 if(-not $gameStudio.oidc -or $gameStudio.route -cne '/gamestudio' -or $gameStudio.port -ne 9045 -or $cat.packages.gamestudio.file -cne 'GameStudio.exe' -or -not $cat.packages.'gamestudio-contract'){throw 'Game Studio runtime contract is incomplete'}

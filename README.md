@@ -6,7 +6,7 @@
 </div>
 
 <!-- app-overview:start -->
-![The complete One Workspace app collection](docs/branding/app-suite-6ef75fa0.png)
+![The complete One Workspace app collection](docs/branding/app-suite-b4e168fd.png)
 <!-- app-overview:end -->
 
 ## A place for your everyday work
@@ -270,6 +270,11 @@ Choose an app name to learn more. The full collection is listed below, including
       <td align="center" width="56"><img src="internal/branding/icons/froststock.svg" alt="" width="40" height="40"></td>
       <td><a href="https://github.com/oneworkspacestudio/one-workspace/blob/main/docs/FROSTSTOCK.md"><strong>Froststock</strong></a></td>
       <td>Scan freezer items and expiry labels, and keep the inventory in My Drive.</td>
+    </tr>
+    <tr>
+      <td align="center" width="56"><img src="internal/branding/icons/beacon_dot.svg" alt="" width="40" height="40"></td>
+      <td><a href="https://github.com/oneworkspacestudio/one-workspace/blob/main/docs/BEACON_DOT.md"><strong>Beacon Dot</strong></a></td>
+      <td>Chat with a personal AI assistant using your Workspace account</td>
     </tr>
     <tr>
       <td align="center" width="56"><img src="internal/branding/icons/ai_fieldnotes.svg" alt="" width="40" height="40"></td>

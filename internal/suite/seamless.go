@@ -21,6 +21,7 @@ type appSignIn struct {
 }
 
 var suiteSignIns = []appSignIn{
+	{"beacon", "Beacon Dot", "/beacon", "/api/me", "/beacon/auth/login", "/beacon/auth/logout", []string{"beacon_session"}},
 	{"wardrobe", "My Wardrobe", "/wardrobe", "/api/me", "/wardrobe/auth/login", "/wardrobe/auth/logout", []string{"wardrobe_session"}},
 	{"fieldnotes", "AI Fieldnotes", "/fieldnotes", "/api/me", "/fieldnotes/auth/login", "/fieldnotes/auth/logout", []string{"fieldnotes_session"}},
 	{"mymusic", "Vuno", "/mymusic", "/api/me", "/mymusic/auth/login", "/mymusic/auth/logout", []string{"mymusic_session"}},

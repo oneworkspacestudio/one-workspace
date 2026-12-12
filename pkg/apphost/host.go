@@ -69,6 +69,8 @@ type loginAttempt struct {
 type Host struct {
 	// UIHandler serves an embedded application UI when the app supplies its own router.
 	UIHandler http.Handler
+	// HealthCheck reports whether an app-owned dependency is ready.
+	HealthCheck func() error
 	// SnapshotFiles writes consistent snapshots of additional application databases.
 	SnapshotFiles map[string]func(string) error
 	// BackupPaths contains additional immutable files/directories under Data.
@@ -349,6 +351,10 @@ func (h *Host) Owner(fn http.HandlerFunc) http.HandlerFunc {
 }
 func (h *Host) routes() {
 	h.Mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		if h.HealthCheck != nil && h.HealthCheck() != nil {
+			Problem(w, 503, "Application dependency is starting")
+			return
+		}
 		var n int
 		if e := h.DB.QueryRow("SELECT 1").Scan(&n); e != nil {
 			Problem(w, 503, "Database is unavailable")

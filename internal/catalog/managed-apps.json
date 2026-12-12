@@ -495,6 +495,17 @@
       "sinceIntegration": 24
     },
     {
+      "id": "beacon",
+      "name": "Beacon Dot",
+      "route": "/beacon",
+      "repository": "oneworkspacestudio/one-workspace",
+      "oidc": true,
+      "foundation": true,
+      "updateGroup": "beacon",
+      "recovery": "app",
+      "sinceIntegration": 26
+    },
+    {
       "id": "wardrobe",
       "name": "My Wardrobe",
       "route": "/wardrobe",

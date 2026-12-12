@@ -65,7 +65,8 @@ const (
 	MyMusicIntegration            = 23
 	FieldnotesIntegration         = 24
 	WardrobeIntegration           = 25
-	InstallerIntegration          = WardrobeIntegration
+	BeaconIntegration             = 26
+	InstallerIntegration          = BeaconIntegration
 )
 
 func (c Catalog) Validate() error {

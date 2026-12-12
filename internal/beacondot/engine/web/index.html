@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en" data-color="iris">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151322">
+  <title>Beacon Dot</title>
+  <link rel="stylesheet" href="./app.css?v=1.6.0">
+  <script type="module" src="./app.js?v=1.6.0"></script>
+</head>
+<body>
+  <section id="lock" class="lock" aria-labelledby="lock-title" hidden>
+    <form id="unlock" class="lock-card">
+      <div class="lock-art"><img src="./beacon.webp" alt=""></div>
+      <span class="wordmark">BEACON <span>DOT</span></span>
+      <h1 id="lock-title">Your workspace awaits.</h1>
+      <div class="auth-modes button-row" id="auth-modes">
+        <button type="button" class="primary secondary" data-auth-mode="owner" aria-pressed="true">Owner</button>
+        <button type="button" class="primary secondary" data-auth-mode="member" aria-pressed="false">Member</button>
+      </div>
+      <div class="auth-fields" id="owner-auth">
+        <label for="workspace-key">Workspace key</label>
+        <input id="workspace-key" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="auth-fields" id="member-auth" hidden>
+        <label for="member-username">Username</label>
+        <input id="member-username" autocomplete="username" maxlength="32" spellcheck="false" autocapitalize="none">
+        <label for="member-password">Password</label>
+        <input id="member-password" type="password" autocomplete="current-password" maxlength="256">
+      </div>
+      <a id="workspace-signin" class="primary inline-link" href="./auth/login" hidden>Continue with MyAccounts</a>
+      <button id="auth-submit" class="primary" type="submit">Unlock workspace</button>
+      <p id="unlock-error" class="notice" role="status"></p>
+    </form>
+  </section>
+  <div id="workspace" class="layout" hidden>
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <div class="brand"><span class="brand-symbol" aria-hidden="true">✦</span><div><span class="wordmark">BEACON <span>DOT</span></span><small>Personal workspace</small></div></div>
+      <button id="new" class="new-chat"><span aria-hidden="true">＋</span> New conversation</button>
+      <nav class="nav">
+        <button data-view="chat" class="nav-item" aria-current="page"><span aria-hidden="true">◌</span> Chat <span id="chat-badge" class="nav-count" aria-label="New chat updates" hidden></span></button>
+        <button data-view="apps" class="nav-item"><span aria-hidden="true">⊞</span> Connected apps</button>
+        <button data-view="browser" class="nav-item"><span aria-hidden="true">▣</span> Browser workspace</button>
+        <button id="mock-nav" data-view="mock" class="nav-item" type="button" hidden><span aria-hidden="true">◇</span> Mock services</button>
+      </nav>
+      <div class="sidebar-divider"></div>
+      <p class="section-label">Recent conversations</p>
+      <div id="threads" class="thread-list"></div>
+      <div class="sidebar-bottom">
+        <p id="account-label" class="section-label"></p>
+        <button data-view="settings" class="nav-item"><span aria-hidden="true">⚙</span> Preferences</button>
+        <button id="logout" class="nav-item"><span aria-hidden="true">↪</span> Lock workspace</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="top">
+        <button id="menu" class="icon-button menu" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+        <div class="location"><span>Workspace</span><span aria-hidden="true">/</span><strong id="view-title">Chat</strong><span id="mock-badge" hidden>Simulation</span></div>
+        <a id="workspace-apps" class="profile-button" href="../" data-workspace-apps-trigger hidden>Apps</a>
+        <div class="top-dot"><span></span><span id="header-name">Beacon</span></div>
+      </header>
+      <div class="body-grid">
+        <section class="content" id="chat" aria-label="Chat">
+          <div class="chat-scroll" id="chat-scroll">
+            <div class="welcome" id="welcome">
+              <span class="welcome-symbol" aria-hidden="true"><span>✦</span><img src="./beacon.webp" alt=""></span>
+              <h1>What’s on<br>your mind<span>?</span></h1>
+              <p>Pick up a project, think something through, or give <span id="welcome-name">Beacon</span> a task.</p>
+              <div class="suggestions">
+                <button data-prompt="Help me plan the three most important things to do today."><span class="suggestion-icon">◫</span><span>Plan my day<small>Turn priorities into a plan</small></span><span class="arrow">↗</span></button>
+                <button data-prompt="Help me draft a friendly follow-up. Ask me who it is for and what I want to cover."><span class="suggestion-icon">↗</span><span>Draft a follow-up<small>Find the right words</small></span><span class="arrow">↗</span></button>
+                <button data-prompt="Help me break a new project into achievable steps. Ask me what I’m working on."><span class="suggestion-icon">✧</span><span>Break down a project<small>Make a practical next step</small></span><span class="arrow">↗</span></button>
+              </div>
+            </div>
+            <div id="messages" class="messages" aria-label="Messages"></div>
+          </div>
+          <div class="composer-area">
+            <div id="chat-activity" class="chat-activity" hidden>
+              <span id="chat-activity-text"></span>
+              <button id="chat-gmail-connect" data-view="apps" type="button" class="text-button">Connect Gmail ↗</button>
+            </div>
+            <form id="message-form" class="composer">
+              <label class="sr-only" for="prompt">Message your dot</label>
+              <textarea id="prompt" rows="2" maxlength="10000" placeholder="Message Beacon…" required></textarea>
+              <div class="composer-tools">
+                <label class="source-picker"><span aria-hidden="true">⊞</span><span class="sr-only">Source for this message</span><select id="source"><option value="">Add app context</option></select></label>
+                <label class="sr-only" for="query">Search terms in the selected app</label>
+                <input id="query" type="text" maxlength="200" placeholder="Search terms (optional)" hidden>
+                <button id="send" type="submit" class="send" aria-label="Send message">↑</button>
+              </div>
+              <label id="model-consent" class="checkline consent" hidden><input id="allow-cloud" type="checkbox"><span id="model-consent-text"></span></label>
+            </form>
+            <p id="chat-error" class="notice" role="status"></p>
+            <div class="composer-note"><span id="composer-model">Ollama</span> · Enter to send · Shift + Enter for a new line</div>
+          </div>
+        </section>
+        <section class="content page" id="apps" hidden>
+          <h1>Connected apps</h1>
+          <p>Connect Gmail for automatic suggestions and drafts in your main chat. Connect Drive or Calendar to look up files and events from the composer.</p>
+          <div id="app-list" class="app-list"></div>
+          <p id="apps-status" class="notice" role="status"></p>
+          <a id="google-access" class="inline-link" href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Manage Google account access ↗</a>
+        </section>
+        <section class="content page" id="mock" hidden>
+          <h1>Mock services</h1>
+          <p>Run a scenario in Chat, then advance a service to change its evidence. Mail and orders are recorded here. DeepSeek can respond using the fictional data and prompts you enter.</p>
+          <div class="button-row" id="mock-prompts"></div>
+          <h2>Service events</h2>
+          <div class="app-list" id="mock-scenarios"></div>
+          <h2>Inboxes</h2>
+          <button id="mock-scan" class="primary secondary" type="button">Check mock inboxes now</button>
+          <div id="mock-mailboxes"></div>
+          <h2>Mock outbox</h2>
+          <div id="mock-outbox"></div>
+          <h2>Mock order</h2>
+          <p id="mock-order"></p>
+          <p id="mock-status" class="notice" role="status"></p>
+        </section>
+        <section class="content page" id="browser" hidden>
+          <h1>Browser workspace</h1>
+          <p>Open a website in your private server browser. You can sign in or complete a step from Chat, then return control to Beacon.</p>
+          <form id="browser-form" class="page-form">
+            <label for="browser-url">Website URL</label>
+            <div class="url-field"><input id="browser-url" placeholder="https://example.com" required><button type="submit" class="primary">Open in Chat</button></div>
+            <p id="browser-status" class="notice" role="status"></p>
+          </form>
+        </section>
+        <section class="content page" id="settings" hidden>
+          <h1>Preferences</h1>
+          <p>Give your dot a name and save the instructions you want it to carry into every conversation.</p>
+          <form id="preferences" class="page-form">
+            <label for="dot-name">Dot name</label><input id="dot-name" maxlength="32" required>
+            <label for="dot-color">Character color</label>
+            <select id="dot-color"><option value="iris">Iris</option><option value="mint">Mint</option><option value="rose">Rose</option></select>
+            <label for="memory">Standing instructions</label>
+            <textarea id="memory" rows="6" maxlength="2000" placeholder="For example, keep replies brief and use UK English."></textarea>
+            <button type="submit" class="primary">Save preferences</button>
+            <p id="settings-status" class="notice" role="status"></p>
+          </form>
+          <h2>Model providers</h2>
+          <p id="model-explainer" class="model-explainer">Cloud models receive your chat prompts and recent conversation. Connected-app conversations use Ollama unless you choose to share app context for a reply. Inbox scans and drafts use Ollama.</p>
+          <form id="model-settings" class="page-form">
+            <label for="model-provider">Provider</label>
+            <select id="model-provider"></select>
+            <label id="model-id-label" for="model-id">Model ID</label><input id="model-id" maxlength="120" required spellcheck="false">
+            <label id="model-key-label" for="model-key">API key</label>
+            <input id="model-key" type="password" maxlength="400" autocomplete="off" spellcheck="false" placeholder="Paste an API key">
+            <p id="model-summary" class="notice"></p>
+            <div class="button-row">
+              <button id="save-model" class="primary" type="submit">Save provider</button>
+              <button id="use-model" class="primary secondary" type="button">Use for chat</button>
+              <button id="remove-model-key" class="text-button" type="button">Remove key</button>
+            </div>
+            <p id="model-status" class="notice" role="status"></p>
+          </form>
+          <section id="workspace-admin" class="member-settings" hidden>
+            <h2>Admin · Shared model providers</h2>
+            <p class="model-explainer">The saved keys serve every Beacon Dot user. Only the Workspace owner can replace or remove them.</p>
+            <div id="shared-providers"></div>
+            <p id="shared-model-status" class="notice" role="status"></p>
+          </section>
+          <section id="member-settings" class="member-settings" hidden>
+            <h2>Workspace members</h2>
+            <p class="model-explainer">Create a one-time invite for someone to set up a private Dot. The link expires in 24 hours.</p>
+            <button id="create-invite" class="primary" type="button">Create invite</button>
+            <div id="invite-output" class="invite-output" hidden>
+              <label for="invite-link">Invite link</label>
+              <div class="url-field"><input id="invite-link" readonly><button id="copy-invite" class="primary secondary" type="button">Copy</button></div>
+            </div>
+            <div id="member-list"></div>
+            <p id="member-status" class="notice" role="status"></p>
+          </section>
+        </section>
+        <aside class="rail" aria-label="Your dot">
+          <div class="companion">
+            <div class="companion-caption"><span>YOUR DOT</span><span class="sparkle" aria-hidden="true">✧</span></div>
+            <div class="mascot-stage"><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="ground"></div><img class="mascot" src="./beacon.webp" alt="Floating lantern-shaped robot"></div>
+            <h2 id="dot-label">Beacon</h2>
+            <p id="dot-status" class="dot-status" role="status"><span></span> Ready to help</p>
+            <button data-view="settings" class="profile-button">Customize dot <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="rail-links">
+            <p class="section-label">Workspace tools</p>
+            <button data-view="apps"><span class="tool-icon" aria-hidden="true">⊞</span><span>Connected apps<small id="apps-count">Gmail, Drive, Calendar</small></span><span aria-hidden="true">›</span></button>
+            <button data-view="browser"><span class="tool-icon" aria-hidden="true">▣</span><span>Browser workspace<small>Persistent sessions</small></span><span aria-hidden="true">›</span></button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <dialog id="activity-preview" aria-labelledby="preview-title">
+    <div class="remote-header">
+      <div><h2 id="preview-title">Browser preview</h2><p id="preview-detail"></p></div>
+      <form method="dialog"><button class="text-button" type="submit" autofocus>Close</button></form>
+    </div>
+    <img id="preview-image" alt="" hidden>
+    <p id="preview-error" class="notice" role="status"></p>
+  </dialog>
+  <dialog id="mock-handoff" aria-labelledby="mock-handoff-title">
+    <div class="remote-header">
+      <div><h2 id="mock-handoff-title">Mock broadband support</h2><p>Account-holder verification</p></div>
+      <form method="dialog"><button class="text-button" type="submit">Close</button></form>
+    </div>
+    <div class="remote-content">
+      <p>Use the verification button to simulate the account-holder check.</p>
+      <p id="mock-handoff-status" class="notice" role="status"></p>
+    </div>
+    <div class="remote-footer">
+      <button id="mock-verify" type="button" class="primary secondary">Complete simulated verification</button>
+      <button id="mock-return" type="button" class="primary" disabled>Return to Beacon</button>
+    </div>
+  </dialog>
+  <dialog id="browser-dialog" aria-labelledby="browser-dialog-title">
+    <div class="remote-header">
+      <div><h2 id="browser-dialog-title">Private browser</h2><p id="remote-site">Connecting…</p></div>
+      <button id="pause-browser" type="button" class="primary secondary">Close preview</button>
+    </div>
+    <div class="remote-content">
+      <p class="remote-help">Tap the preview to interact. Sign in on the website, then return control to Beacon.</p>
+      <img id="remote-preview" width="1024" height="768" alt="Live view of your private server browser" tabindex="0" hidden>
+      <p id="remote-status" class="notice" role="status"></p>
+      <form id="remote-address-form" class="url-field">
+        <label class="sr-only" for="remote-address">Open another HTTPS address</label>
+        <input id="remote-address" type="url" placeholder="https://example.com" required>
+        <button type="submit" class="primary secondary">Go</button>
+      </form>
+      <form id="remote-text-form" class="url-field">
+        <label class="sr-only" for="remote-text">Text to type into the selected website field</label>
+        <input id="remote-text" type="password" autocomplete="off" maxlength="4000" placeholder="Type into the selected field" required>
+        <button type="submit" class="primary secondary">Type</button>
+      </form>
+      <div class="button-row remote-keys">
+        <button type="button" data-browser-key="Tab" class="primary secondary">Tab</button>
+        <button type="button" data-browser-key="Backspace" class="primary secondary">Backspace</button>
+        <button type="button" data-browser-key="Enter" class="primary secondary">Enter</button>
+        <button type="button" data-browser-scroll="-475" class="primary secondary">Scroll up</button>
+        <button type="button" data-browser-scroll="475" class="primary secondary">Scroll down</button>
+      </div>
+    </div>
+    <div class="remote-footer">
+      <label class="checkline"><input id="share-page" type="checkbox"><span>Share visible page text with Beacon when I return</span></label>
+      <button id="return-browser" type="button" class="primary">Return to Beacon</button>
+    </div>
+  </dialog>
+</body>
+</html>
