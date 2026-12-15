@@ -20,7 +20,7 @@ import (
 	"github.com/oneworkspacestudio/one-workspace/pkg/apphost"
 )
 
-const Version = "1.6.0"
+const Version = "1.6.1"
 
 type Engine struct {
 	host       *apphost.Host

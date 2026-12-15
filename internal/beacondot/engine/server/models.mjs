@@ -10,14 +10,16 @@ export function modelName(store, config, provider) {
 }
 
 export function providerState(store, config) {
-  const fallback = config.sharedModels?.defaultProvider() || 'ollama';
-  const active = store.setting('provider', fallback);
+  const options = Object.entries(providers).map(([id, item]) => ({
+    id, label: item.label, model: modelName(store, config, id),
+    ready: config.sharedModels ? config.sharedModels.ready(id) : id === 'ollama' || Boolean(store.providerKey(id))
+  }));
+  const fallback = config.sharedModels?.defaultProvider() ||
+    (options.find(option => option.id === 'deepseek' && option.ready) ? 'deepseek' : 'ollama');
+  const selected = store.setting('provider');
   return {
-    active: Object.hasOwn(providers, active) && (!config.sharedModels || config.sharedModels.ready(active)) ? active : fallback,
-    options: Object.entries(providers).map(([id, item]) => ({
-      id, label: item.label, model: modelName(store, config, id),
-      ready: config.sharedModels ? config.sharedModels.ready(id) : id === 'ollama' || Boolean(store.db.prepare('SELECT provider FROM provider_keys WHERE provider = ?').get(id))
-    }))
+    active: options.some(option => option.id === selected && option.ready) ? selected : fallback,
+    options
   };
 }
 

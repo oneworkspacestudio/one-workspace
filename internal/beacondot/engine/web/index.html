@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151322">
+  <meta name="theme-color" content="#ffffff">
   <title>Beacon Dot</title>
-  <link rel="stylesheet" href="./app.css?v=1.6.0">
-  <script type="module" src="./app.js?v=1.6.0"></script>
+  <link rel="stylesheet" href="./app.css?v=1.6.1">
+  <script type="module" src="./app.js?v=1.6.1"></script>
 </head>
 <body>
   <section id="lock" class="lock" aria-labelledby="lock-title" hidden>
@@ -34,11 +34,15 @@
     </form>
   </section>
   <div id="workspace" class="layout" hidden>
-    <aside class="sidebar" aria-label="Workspace navigation">
-      <div class="brand"><span class="brand-symbol" aria-hidden="true">✦</span><div><span class="wordmark">BEACON <span>DOT</span></span><small>Personal workspace</small></div></div>
+    <button id="menu" class="menu" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+      <span class="menu-open" aria-hidden="true">☰</span><span class="menu-close" aria-hidden="true">×</span>
+    </button>
+    <aside id="sidebar" class="sidebar" aria-label="Beacon navigation">
+      <div class="brand"><span class="brand-symbol" aria-hidden="true">✦</span><span class="wordmark">BEACON <span>DOT</span></span></div>
       <button id="new" class="new-chat"><span aria-hidden="true">＋</span> New conversation</button>
       <nav class="nav">
         <button data-view="chat" class="nav-item" aria-current="page"><span aria-hidden="true">◌</span> Chat <span id="chat-badge" class="nav-count" aria-label="New chat updates" hidden></span></button>
+        <button data-view="tasks" class="nav-item"><span aria-hidden="true">◷</span> Tasks</button>
         <button data-view="apps" class="nav-item"><span aria-hidden="true">⊞</span> Connected apps</button>
         <button data-view="browser" class="nav-item"><span aria-hidden="true">▣</span> Browser workspace</button>
         <button id="mock-nav" data-view="mock" class="nav-item" type="button" hidden><span aria-hidden="true">◇</span> Mock services</button>
@@ -52,24 +56,22 @@
         <button id="logout" class="nav-item"><span aria-hidden="true">↪</span> Lock workspace</button>
       </div>
     </aside>
+    <div id="nav-scrim" class="nav-scrim" hidden></div>
     <main class="main">
       <header class="top">
-        <button id="menu" class="icon-button menu" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-        <div class="location"><span>Workspace</span><span aria-hidden="true">/</span><strong id="view-title">Chat</strong><span id="mock-badge" hidden>Simulation</span></div>
-        <a id="workspace-apps" class="profile-button" href="../" data-workspace-apps-trigger hidden>Apps</a>
-        <div class="top-dot"><span></span><span id="header-name">Beacon</span></div>
+        <div class="location"><strong id="view-title">Chat</strong><span id="mock-badge" hidden>Simulation</span></div>
+        <div class="top-dot"><span id="header-name">Beacon</span><span id="dot-status" class="dot-status" role="status">Ready to help</span></div>
       </header>
       <div class="body-grid">
         <section class="content" id="chat" aria-label="Chat">
           <div class="chat-scroll" id="chat-scroll">
             <div class="welcome" id="welcome">
-              <span class="welcome-symbol" aria-hidden="true"><span>✦</span><img src="./beacon.webp" alt=""></span>
-              <h1>What’s on<br>your mind<span>?</span></h1>
-              <p>Pick up a project, think something through, or give <span id="welcome-name">Beacon</span> a task.</p>
+              <span class="welcome-symbol" aria-hidden="true">✦</span>
+              <h1>What’s on your mind?</h1>
               <div class="suggestions">
-                <button data-prompt="Help me plan the three most important things to do today."><span class="suggestion-icon">◫</span><span>Plan my day<small>Turn priorities into a plan</small></span><span class="arrow">↗</span></button>
-                <button data-prompt="Help me draft a friendly follow-up. Ask me who it is for and what I want to cover."><span class="suggestion-icon">↗</span><span>Draft a follow-up<small>Find the right words</small></span><span class="arrow">↗</span></button>
-                <button data-prompt="Help me break a new project into achievable steps. Ask me what I’m working on."><span class="suggestion-icon">✧</span><span>Break down a project<small>Make a practical next step</small></span><span class="arrow">↗</span></button>
+                <button data-prompt="Help me plan the three most important things to do today."><span class="suggestion-icon" aria-hidden="true">◫</span> Plan my day</button>
+                <button data-prompt="Help me draft a friendly follow-up. Ask me who it is for and what I want to cover."><span class="suggestion-icon" aria-hidden="true">↗</span> Draft a follow-up</button>
+                <button data-prompt="Help me break a new project into achievable steps. Ask me what I’m working on."><span class="suggestion-icon" aria-hidden="true">✧</span> Break down a project</button>
               </div>
             </div>
             <div id="messages" class="messages" aria-label="Messages"></div>
@@ -93,6 +95,16 @@
             <p id="chat-error" class="notice" role="status"></p>
             <div class="composer-note"><span id="composer-model">Ollama</span> · Enter to send · Shift + Enter for a new line</div>
           </div>
+        </section>
+        <section class="content page" id="tasks" aria-labelledby="tasks-title" hidden>
+          <h1 id="tasks-title">Tasks</h1>
+          <p id="tasks-status" class="notice" role="status"></p>
+          <h2>In progress</h2>
+          <div class="task-list" id="tasks-active"></div>
+          <h2>Scheduled</h2>
+          <div class="task-list" id="tasks-schedule"></div>
+          <h2>Recent activity</h2>
+          <div class="task-list" id="tasks-recent"></div>
         </section>
         <section class="content page" id="apps" hidden>
           <h1>Connected apps</h1>
@@ -171,23 +183,20 @@
             <p id="member-status" class="notice" role="status"></p>
           </section>
         </section>
-        <aside class="rail" aria-label="Your dot">
-          <div class="companion">
-            <div class="companion-caption"><span>YOUR DOT</span><span class="sparkle" aria-hidden="true">✧</span></div>
-            <div class="mascot-stage"><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="ground"></div><img class="mascot" src="./beacon.webp" alt="Floating lantern-shaped robot"></div>
-            <h2 id="dot-label">Beacon</h2>
-            <p id="dot-status" class="dot-status" role="status"><span></span> Ready to help</p>
-            <button data-view="settings" class="profile-button">Customize dot <span aria-hidden="true">↗</span></button>
-          </div>
-          <div class="rail-links">
-            <p class="section-label">Workspace tools</p>
-            <button data-view="apps"><span class="tool-icon" aria-hidden="true">⊞</span><span>Connected apps<small id="apps-count">Gmail, Drive, Calendar</small></span><span aria-hidden="true">›</span></button>
-            <button data-view="browser"><span class="tool-icon" aria-hidden="true">▣</span><span>Browser workspace<small>Persistent sessions</small></span><span aria-hidden="true">›</span></button>
-          </div>
-        </aside>
       </div>
     </main>
   </div>
+  <dialog id="name-dialog" aria-labelledby="name-title" aria-describedby="name-description">
+    <form id="name-form" class="name-form">
+      <div class="lock-art"><img src="./beacon.webp" alt=""></div>
+      <h1 id="name-title">What should I call your Dot?</h1>
+      <p id="name-description">You can change its name any time in Preferences.</p>
+      <label for="first-name">Dot name</label>
+      <input id="first-name" maxlength="32" placeholder="For example, Beacon" required autofocus>
+      <button class="primary" type="submit">Continue</button>
+      <p id="name-status" class="notice" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="activity-preview" aria-labelledby="preview-title">
     <div class="remote-header">
       <div><h2 id="preview-title">Browser preview</h2><p id="preview-detail"></p></div>

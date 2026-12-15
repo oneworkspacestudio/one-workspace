@@ -32,3 +32,26 @@ preview.146 and the synthetic file and app selection. Provider testing used
 synthetic settings and fixtures. The owner installations were outside these
 acceptance runs.
 
+## Beacon Dot 1.6.1
+
+Preview 148 uses the published preview 147 bundle as its seed and keeps
+installer integration 26. The app update preserves the app registration, data
+directory, Google callback, and provider key storage. The Windows updater can
+select Beacon alone on an existing preview 147 installation.
+
+The first-run name prompt checks for a saved name and updates only that
+preference. Existing names, standing instructions, and provider choices remain.
+DeepSeek wins the implicit default when its key is configured. Workspace owners
+can still explicitly choose the default. Gmail reviews remain local and private
+app context still requires per-reply cloud consent.
+
+The new Tasks view shows the authenticated account's live chat and Gmail
+queues, handoffs requiring attention, Gmail review timing, and 30 recent
+results. It uses the existing scheduler and SQLite records rather than a
+second queue. The light chat layout uses one sidebar. The mobile drawer closes
+when focus moves out, on outside tap, or on Escape.
+
+Synthetic engine checks covered defaults, queued/running/completed work,
+schedule visibility, and isolation between accounts. Desktop and mobile Edge
+checks covered first-run naming, the mobile drawer, and the Tasks layout.
+

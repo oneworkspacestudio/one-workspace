@@ -5,10 +5,15 @@ const managed = document.documentElement.dataset.managed === 'true';
 let workspaceSession;
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const views = { chat: 'Chat', apps: 'Connected apps', browser: 'Browser workspace', settings: 'Preferences', mock: 'Mock services' };
+const views = { chat: 'Chat', tasks: 'Tasks', apps: 'Connected apps', browser: 'Browser workspace', settings: 'Preferences', mock: 'Mock services' };
+const mobile = matchMedia('(max-width: 740px)');
+const sidebar = $('#sidebar');
+const menu = $('#menu');
+const naming = $('#name-dialog');
 let workspace;
 let thread;
 let messageSignature = '';
+let taskSignature = '';
 const renderedMessages = new Map();
 let working = false;
 let sending = false;
@@ -56,9 +61,17 @@ function notice(selector, text = '', error = false) {
   element.classList.toggle('error', error);
 }
 
+function setDrawer(open) {
+  sidebar.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  $('#nav-scrim').hidden = !open;
+}
+
 function setView(requested, updateUrl = true) {
   const valid = Object.hasOwn(views, requested) && ((workspace?.mock || managed) ? requested !== 'browser' : true) && (requested !== 'mock' || workspace?.mock);
   const view = valid ? requested : 'chat';
+  const placeFocus = sidebar.classList.contains('open') && sidebar.contains(document.activeElement);
   for (const name of Object.keys(views)) $('#' + name).hidden = name !== view;
   for (const button of all('.nav [data-view], .sidebar-bottom [data-view]')) {
     if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
@@ -69,9 +82,14 @@ function setView(requested, updateUrl = true) {
     const hash = view === 'chat' && thread !== workspace?.mainThread ? '#chat/' + thread : '#' + view;
     history.replaceState({}, '', hash);
   }
-  $('.sidebar').classList.remove('open');
-  $('#menu').setAttribute('aria-expanded', 'false');
+  setDrawer(false);
+  if (placeFocus) {
+    const panel = $('#' + view);
+    panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+  }
   renderActivity();
+  if (view === 'tasks') void refreshTasks();
   if (view === 'mock') void refreshMock();
   if (view === 'settings' && workspace?.account.owner) {
     if (managed) void sharedProviders();
@@ -106,6 +124,10 @@ function showLock() {
   clearInterval(poll);
   poll = undefined;
   workspace = undefined;
+  setDrawer(false);
+  naming.close();
+  $('#first-name').value = '';
+  notice('#name-status');
   workspaceSession = undefined;
   $('#shared-providers').replaceChildren();
   activity = {};
@@ -134,6 +156,9 @@ function showLock() {
   for (const id of ['prompt','query','dot-name','memory','model-id','model-key','browser-url']) $('#' + id).value = '';
   $('#account-label').textContent = '';
   messageSignature = '';
+  taskSignature = '';
+  for (const id of ['tasks-active', 'tasks-schedule', 'tasks-recent']) $('#' + id).replaceChildren();
+  notice('#tasks-status');
   draftId = undefined;
   draftText = undefined;
   authForm(authMode);
@@ -163,10 +188,9 @@ function updateWorkspace(state) {
   $('#account-label').textContent = state.account.owner ? 'Workspace owner' : state.account.username;
   $('#member-settings').hidden = managed || !state.account.owner;
   $('#workspace-admin').hidden = !managed || !state.account.owner;
-  $('#workspace-apps').hidden = !managed;
   $('#logout').lastChild.textContent = managed ? ' Sign out' : ' Lock workspace';
   document.documentElement.dataset.color = state.color;
-  for (const selector of ['#header-name', '#dot-label', '#welcome-name']) $(selector).textContent = state.name;
+  $('#header-name').textContent = state.name;
   $('#prompt').placeholder = 'Message ' + state.name + '…';
   $('#dot-name').value = state.name;
   $('#dot-color').value = state.color;
@@ -179,7 +203,6 @@ function updateWorkspace(state) {
   }
   renderModelSettings();
   const connected = state.apps.filter(app => app.connected);
-  $('#apps-count').textContent = connected.length ? connected.length + ' connected' : 'Gmail, Drive, Calendar';
   const source = $('#source');
   const previous = source.value;
   source.replaceChildren(new Option('Add app context', ''), ...connected.map(app => new Option(app.name, app.id)));
@@ -460,9 +483,9 @@ function updateWorking(value) {
   const inboxWorking = ['running', 'preparing'].includes(activity.phase);
   const label = value ? workLabel || 'Working on a reply' : activity.phase === 'running' ? 'Reviewing your inbox' :
     inboxWorking ? 'Preparing follow-up' : 'Ready to help';
-  if ($('#dot-status').textContent.trim() === label) return;
-  $('.companion').dataset.working = String(value || inboxWorking);
-  $('#dot-status').replaceChildren(node('span'), document.createTextNode(' ' + label));
+  const dot = $('#dot-status');
+  dot.dataset.working = String(value || inboxWorking);
+  if (dot.textContent !== label) dot.textContent = label;
 }
 
 const previewUrl = id => './api/activity/preview?id=' + encodeURIComponent(id);
@@ -711,6 +734,63 @@ async function refreshMessages() {
   }
 }
 
+const taskKinds = { reply: 'Chat reply', 'gmail-reply': 'Gmail draft', 'gmail-plan': 'Gmail follow-up', browser: 'Browser handoff' };
+const taskStates = { queued: 'Queued', running: 'Running', suggested: 'Needs review', waiting: 'Needs you',
+  done: 'Completed', error: 'Couldn’t finish', returned: 'Control returned', cancelled: 'Cancelled' };
+const taskDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+function taskRow(title, detail, status, label, threadId) {
+  const row = node('div', '', 'task-row');
+  const information = node('div', '', 'task-description');
+  information.append(node('strong', title), node('small', detail));
+  if (threadId) {
+    const open = node('button', '', 'task-link');
+    open.type = 'button';
+    open.setAttribute('aria-label', 'Open chat for ' + title);
+    open.append(information);
+    open.addEventListener('click', () => openThread(threadId));
+    row.append(open);
+  } else row.append(information);
+  const badge = node('span', label, 'task-state');
+  badge.dataset.state = status;
+  row.append(badge);
+  return row;
+}
+
+function renderTasks({ schedule, active, recent }) {
+  const renderRows = (target, entries, empty) => $(target).replaceChildren(...(entries.length ?
+    entries.map(task => taskRow(task.title, taskKinds[task.kind] + ' · ' + taskDate.format(task.created),
+      task.status, taskStates[task.status], task.thread)) : [node('p', empty, 'task-empty')]));
+  renderRows('#tasks-active', active, 'No tasks running or waiting for you.');
+  renderRows('#tasks-recent', recent, 'Finished tasks will appear here.');
+  const phases = { running: 'Checking now', preparing: 'Preparing follow-up', queued: 'Queued', error: 'Retry scheduled' };
+  const times = schedule.connected
+    ? [
+        'Every ' + schedule.intervalMinutes + ' minutes',
+        schedule.lastAt && 'Last checked ' + taskDate.format(schedule.lastAt),
+        schedule.nextAt && !['running', 'queued'].includes(schedule.phase) && 'Next check ' + taskDate.format(schedule.nextAt)
+      ].filter(Boolean).join(' · ')
+    : 'Connect Gmail to schedule inbox reviews.';
+  $('#tasks-schedule').replaceChildren(taskRow('Gmail inbox review', times,
+    schedule.connected ? schedule.phase : 'inactive', schedule.connected ? phases[schedule.phase] || 'Scheduled' : 'Disconnected'));
+}
+
+async function refreshTasks() {
+  if (!workspace || $('#tasks').hidden) return;
+  try {
+    const result = await api('tasks');
+    if (!workspace || $('#tasks').hidden) return;
+    const signature = JSON.stringify(result);
+    if (signature !== taskSignature) {
+      renderTasks(result);
+      taskSignature = signature;
+    }
+    notice('#tasks-status');
+  } catch (error) {
+    if (workspace && !$('#tasks').hidden) notice('#tasks-status', error.message, true);
+  }
+}
+
 function openThread(id) {
   $('#activity-preview').close();
   thread = id;
@@ -737,11 +817,15 @@ async function load() {
   if (query.get('connected')) notice('#apps-status', query.get('connected') + ' connected.');
   if (query.get('connection_error')) notice('#apps-status', query.get('connection_error'), true);
   setView(view);
+  if (state.needsName) naming.showModal();
   await refreshMessages();
   if (!poll) poll = setInterval(async () => {
     if (polling) return;
     polling = true;
-    try { await refreshMessages(); } catch {} finally { polling = false; }
+    try {
+      if ($('#tasks').hidden) await refreshMessages();
+      else await refreshTasks();
+    } catch {} finally { polling = false; }
   }, 1200);
 }
 
@@ -789,10 +873,25 @@ for (const button of all('[data-prompt]')) button.addEventListener('click', () =
   $('#prompt').value = button.dataset.prompt;
   $('#prompt').focus();
 });
-$('#menu').addEventListener('click', () => {
-  const open = $('.sidebar').classList.toggle('open');
-  $('#menu').setAttribute('aria-expanded', String(open));
+menu.addEventListener('click', () => {
+  setDrawer(!sidebar.classList.contains('open'));
+  menu.focus();
 });
+$('#nav-scrim').addEventListener('click', () => {
+  setDrawer(false);
+  menu.focus();
+});
+document.addEventListener('focusin', event => {
+  if (sidebar.classList.contains('open') && event.target !== menu && !sidebar.contains(event.target)) setDrawer(false);
+});
+document.addEventListener('keydown', event => {
+  if (!sidebar.classList.contains('open')) return;
+  if (event.key === 'Escape') {
+    setDrawer(false);
+    menu.focus();
+  } else if (event.key === 'Tab' && event.shiftKey && event.target === menu) setDrawer(false);
+});
+mobile.addEventListener('change', () => setDrawer(false));
 $('#new').addEventListener('click', () => {
   openThread(crypto.randomUUID());
   $('#prompt').value = '';
@@ -854,6 +953,28 @@ $('#model-settings').addEventListener('submit', event => {
 });
 $('#use-model').addEventListener('click', () => void changeModel('use'));
 $('#remove-model-key').addEventListener('click', () => void changeModel('remove'));
+
+naming.addEventListener('cancel', event => event.preventDefault());
+$('#name-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  notice('#name-status');
+  try {
+    updateWorkspace(await api('preferences', { name: $('#first-name').value }));
+    naming.close();
+    if (!$('#chat').hidden) $('#prompt').focus();
+    else {
+      const panel = $('.content:not([hidden])');
+      panel.tabIndex = -1;
+      panel.focus({ preventScroll: true });
+    }
+  } catch (error) {
+    notice('#name-status', error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $('#preferences').addEventListener('submit', async event => {
   event.preventDefault();

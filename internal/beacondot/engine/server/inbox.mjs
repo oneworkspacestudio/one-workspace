@@ -40,7 +40,8 @@ export function proactiveInbox(store, config, { scan = scanGmail, respond = gene
     const status = scanState();
     const connected = Boolean(mailboxToken());
     return {
-      connected, lastAt: status.lastAt, phase: busy && status.phase !== 'running' ? 'preparing' : status.phase,
+      connected, lastAt: status.lastAt, nextAt: status.nextAt, intervalMinutes: scanInterval / 60000,
+      phase: busy && status.phase !== 'running' ? 'preparing' : status.phase,
       lastUpdate: chat.lastUpdate(), chatHasGmailData: chat.hasGmailData(mainThread)
     };
   }

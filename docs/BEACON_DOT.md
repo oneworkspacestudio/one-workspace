@@ -2,7 +2,9 @@
 
 Install Beacon Dot from the **Creative & Development** category in One Workspace. Open it from Apps and use your usual MyAccounts sign-in. Each Workspace account has its own conversations, preferences, and connected apps.
 
-The Workspace owner can open **Preferences → Admin · Shared model providers** to set an OpenAI or DeepSeek key and model ID. Choose a default to make it available to users who have yet to choose a model. Each user can choose a configured provider for chat. The app stores the keys encrypted on the server and displays only their configured status. Removing or rotating a key applies to subsequent provider requests.
+Choose a name for your Dot when you open it for the first time. You can rename it in **Preferences**. Open **Tasks** in the Beacon sidebar to see queued or running replies, follow-ups waiting for review, the Gmail review schedule, and recent results. Gmail reviews begin after you connect Gmail.
+
+The Workspace owner can open **Preferences → Admin · Shared model providers** to set an OpenAI or DeepSeek key and model ID. Beacon uses DeepSeek by default when a shared key is configured. The owner can choose a different available default, and each user can choose a configured provider for their own chat. The app stores the keys encrypted on the server and displays only their configured status. Removing or rotating a key applies to subsequent provider requests.
 
 By default, connected-app context stays with the local Ollama model. A user can choose to send that context to the selected cloud provider for an individual reply. Background Gmail scans and drafts use Ollama. Configure Google OAuth separately if you want to connect Google apps. The redirect URL ends in `/beacon/api/google/callback`.
 

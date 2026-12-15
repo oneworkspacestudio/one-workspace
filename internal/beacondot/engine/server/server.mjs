@@ -14,7 +14,7 @@ import { browserPool } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const webRoot = resolve(process.env.BEACON_WEB || join(root, 'web'));
-const version = '1.6.0';
+const version = '1.6.1';
 const managedOrigin = process.env.BEACON_WORKSPACE_ORIGIN || '';
 const managedMode = Boolean(managedOrigin);
 const mockMode = !managedMode && process.argv.includes('--mock');
@@ -168,9 +168,10 @@ async function route(req, res) {
   }
   const user = managedUser || session(req, secure);
   if (!user) throw new HttpError(401, 'Unlock your workspace.');
-  const { store, db, state: dotState, setModel, enqueue, manualHandoff, inbox, work, mock } = getDot(user.id);
+  const { store, db, state: dotState, tasks, setModel, enqueue, manualHandoff, inbox, work, mock } = getDot(user.id);
   const state = () => ({ ...dotState(), managed: managedMode, account: { id: user.id, username: user.username, owner: user.owner } });
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, state());
+  if (req.method === 'GET' && path === '/api/tasks') return send(res, 200, tasks());
   if (bridge && path === '/api/admin/providers') {
     if (!user.owner) throw new HttpError(403, 'Only the Workspace owner can manage provider keys.');
     if (req.method === 'GET') return send(res, 200, config.sharedModels.view());
@@ -314,13 +315,14 @@ async function route(req, res) {
   if (path === '/api/preferences' && req.method === 'POST') {
     const { name, color, memory } = await body(req);
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 32 ||
-      !['iris', 'mint', 'rose'].includes(color) || typeof memory !== 'string' || memory.length > 2000) {
+      (color !== undefined && !['iris', 'mint', 'rose'].includes(color)) ||
+      (memory !== undefined && (typeof memory !== 'string' || memory.length > 2000))) {
       throw new HttpError(400, 'Check the name and memory fields.');
     }
     store.transaction(() => {
       store.set('name', name.trim());
-      store.set('color', color);
-      store.set('memory', memory.trim());
+      if (color !== undefined) store.set('color', color);
+      if (memory !== undefined) store.set('memory', memory.trim());
     });
     return send(res, 200, state());
   }

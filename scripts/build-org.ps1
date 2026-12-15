@@ -1,6 +1,6 @@
 param(
  [string]$Go='go',
- [string]$Version='0.3.0-preview.147',
+ [string]$Version='0.3.0-preview.148',
  [string]$Out='',
  [string]$Cache='',
  [string]$SeedArchive='',

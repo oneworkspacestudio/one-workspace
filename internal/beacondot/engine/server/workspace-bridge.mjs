@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { HttpError } from './http-error.mjs';
 import { providers } from './models.mjs';
 
-export const cloudProviders = ['openai', 'deepseek'];
+export const cloudProviders = ['deepseek', 'openai'];
 
 export function workspaceBridge(store, token) {
   if (!/^[a-f0-9]{48}$/.test(token || '')) throw new Error('Missing Workspace bridge configuration.');

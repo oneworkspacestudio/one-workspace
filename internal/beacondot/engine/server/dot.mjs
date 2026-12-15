@@ -23,8 +23,9 @@ export function createDot(store, config, browse) {
 
   function state() {
     const models = providerState(store, config);
+    const name = store.setting('name');
     return {
-      name: store.setting('name', 'Beacon'), color: store.setting('color', 'iris'),
+      name: name || 'Beacon', needsName: !name, color: store.setting('color', 'iris'),
       memory: store.setting('memory'), model: modelName(store, config, models.active), models, mainThread,
       browserReady: config.browserReady, mock: Boolean(mock),
       threads: db.prepare(`SELECT threads.*, (EXISTS (SELECT 1 FROM jobs WHERE jobs.thread = threads.id AND jobs.app IS NOT NULL) OR
@@ -36,6 +37,29 @@ export function createDot(store, config, browse) {
         connected: Boolean(db.prepare('SELECT app FROM connectors WHERE app = ?').get(id))
       }))
     };
+  }
+
+  function tasks() {
+    const { connected, lastAt, nextAt, intervalMinutes, phase } = inbox.view();
+    const replies = `SELECT jobs.id, jobs.thread, jobs.created, jobs.status, 'reply' AS kind,
+      threads.title FROM jobs JOIN threads ON threads.id = jobs.thread WHERE jobs.status IN`;
+    const followUps = `SELECT id, ? AS thread, created, status, 'gmail-' || kind AS kind, subject AS title
+      FROM inbox_suggestions WHERE status IN`;
+    const active = db.prepare(`
+      ${replies} ('queued', 'running')
+      UNION ALL ${followUps} ('suggested', 'queued', 'running')
+      UNION ALL SELECT id, thread, created, status, 'browser' AS kind, 'Browser handoff' AS title
+        FROM browser_handoffs WHERE status = 'waiting'
+      ORDER BY created DESC
+    `).all(mainThread);
+    const recent = db.prepare(`
+      ${replies} ('done', 'error')
+      UNION ALL ${followUps} ('done', 'error')
+      UNION ALL SELECT id, thread, created, status, 'browser' AS kind, 'Browser handoff' AS title
+        FROM browser_handoffs WHERE status IN ('returned', 'cancelled')
+      ORDER BY created DESC LIMIT 30
+    `).all(mainThread);
+    return { schedule: { connected, lastAt, nextAt, intervalMinutes, phase }, active, recent };
   }
 
   function setModel(input) {
@@ -66,7 +90,7 @@ export function createDot(store, config, browse) {
     if (action === 'remove' && provider !== 'ollama') {
       store.transaction(() => {
         db.prepare('DELETE FROM provider_keys WHERE provider = ?').run(provider);
-        if (store.setting('provider') === provider) store.set('provider', 'ollama');
+        db.prepare("DELETE FROM preferences WHERE name = 'provider' AND value = ?").run(provider);
       });
       return;
     }
@@ -83,7 +107,7 @@ export function createDot(store, config, browse) {
     if (app && (!Object.hasOwn(apps, app) || (!mock && !googleReady) || !store.token(app))) {
       throw new HttpError(409, 'Connect that app first.');
     }
-    const preferred = input.provider ?? 'ollama';
+    const preferred = input.provider ?? providerState(store, config).active;
     if (!Object.hasOwn(providers, preferred)) throw new HttpError(400, 'Choose a model provider.');
     return store.transaction(() => {
       const previous = db.prepare('SELECT thread FROM jobs WHERE id = ?').get(id);
@@ -286,5 +310,5 @@ export function createDot(store, config, browse) {
     });
   }
 
-  return { db, store, chat, inbox, work, mock, state, setModel, enqueue, manualHandoff, runNext, runInbox, recover };
+  return { db, store, chat, inbox, work, mock, state, tasks, setModel, enqueue, manualHandoff, runNext, runInbox, recover };
 }
