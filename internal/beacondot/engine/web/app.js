@@ -467,11 +467,8 @@ function updateButton(id, action, title, style) {
 
 function taskControls(message) {
   const controls = node('div', '', 'button-row update-actions');
-  if (['suggested', 'error'].includes(message.task_status)) {
-    controls.append(updateButton(message.task_id, 'prepare', message.task_status === 'error' ? 'Try again' :
-      message.task_kind === 'reply' ? 'Draft a reply' : 'Prepare an action plan', 'primary secondary'));
-  } else if (['queued', 'running'].includes(message.task_status)) {
-    controls.append(node('span', 'Preparing for your review…', 'notice'));
+  if (['queued', 'running'].includes(message.task_status)) {
+    controls.append(node('span', 'Preparing follow-up…', 'notice'));
   }
   controls.append(updateButton(message.task_id, 'dismiss', 'Dismiss', 'text-button'));
   return controls;
@@ -568,7 +565,7 @@ function renderMessage(message) {
     if (message.role === 'assistant') {
       const header = node('header', '✦ ' + workspace.name);
       if (message.update_kind) {
-        const label = { suggestion: 'Gmail follow-up', draft: 'Draft for review', plan: 'Action plan', status: 'Gmail update', 'mock-service': 'Mock service update' };
+        const label = { suggestion: 'Gmail follow-up', draft: 'Gmail draft', plan: 'Action plan', status: 'Gmail update', 'mock-service': 'Mock service update' };
         const time = new Date(message.created).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
         header.append(node('span', (label[message.update_kind] || 'Update') + ' · ' + time, 'update-label'));
       }
@@ -601,7 +598,6 @@ function renderMessage(message) {
     }
     if (links.childElementCount) element.append(links);
     if (message.update_kind === 'suggestion') {
-      if (message.task_error) element.append(node('p', message.task_error, 'notice error'));
       element.append(taskControls(message));
     }
   }
@@ -735,7 +731,7 @@ async function refreshMessages() {
 }
 
 const taskKinds = { reply: 'Chat reply', 'gmail-reply': 'Gmail draft', 'gmail-plan': 'Gmail follow-up', browser: 'Browser handoff' };
-const taskStates = { queued: 'Queued', running: 'Running', suggested: 'Needs review', waiting: 'Needs you',
+const taskStates = { queued: 'Queued', running: 'Running', retry: 'Retry scheduled', waiting: 'Continue in chat',
   done: 'Completed', error: 'Couldn’t finish', returned: 'Control returned', cancelled: 'Cancelled' };
 const taskDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -759,9 +755,13 @@ function taskRow(title, detail, status, label, threadId) {
 
 function renderTasks({ schedule, active, recent }) {
   const renderRows = (target, entries, empty) => $(target).replaceChildren(...(entries.length ?
-    entries.map(task => taskRow(task.title, taskKinds[task.kind] + ' · ' + taskDate.format(task.created),
-      task.status, taskStates[task.status], task.thread)) : [node('p', empty, 'task-empty')]));
-  renderRows('#tasks-active', active, 'No tasks running or waiting for you.');
+    entries.map(task => {
+      const retry = task.status === 'queued' && task.retry_at > Date.now();
+      const status = retry ? 'retry' : task.status;
+      const detail = taskKinds[task.kind] + ' · ' + (retry ? 'Next attempt ' + taskDate.format(task.retry_at) : taskDate.format(task.created));
+      return taskRow(task.title, detail, status, taskStates[status], task.thread);
+    }) : [node('p', empty, 'task-empty')]));
+  renderRows('#tasks-active', active, 'No tasks in progress.');
   renderRows('#tasks-recent', recent, 'Finished tasks will appear here.');
   const phases = { running: 'Checking now', preparing: 'Preparing follow-up', queued: 'Queued', error: 'Retry scheduled' };
   const times = schedule.connected

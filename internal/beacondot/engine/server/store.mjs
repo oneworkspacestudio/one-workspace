@@ -53,6 +53,9 @@ export function workspace(dir) {
       next_step TEXT NOT NULL, kind TEXT NOT NULL, context TEXT NOT NULL, status TEXT NOT NULL,
       output TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS inbox_retries (
+      task TEXT PRIMARY KEY REFERENCES inbox_suggestions(id), attempts INTEGER NOT NULL, next_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS chat_updates (
       message TEXT PRIMARY KEY REFERENCES messages(id), kind TEXT NOT NULL,
       suggestion TEXT REFERENCES inbox_suggestions(id)

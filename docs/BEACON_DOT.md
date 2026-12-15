@@ -2,7 +2,7 @@
 
 Install Beacon Dot from the **Creative & Development** category in One Workspace. Open it from Apps and use your usual MyAccounts sign-in. Each Workspace account has its own conversations, preferences, and connected apps.
 
-Choose a name for your Dot when you open it for the first time. You can rename it in **Preferences**. Open **Tasks** in the Beacon sidebar to see queued or running replies, follow-ups waiting for review, the Gmail review schedule, and recent results. Gmail reviews begin after you connect Gmail.
+Choose a name for your Dot when you open it for the first time. You can rename it in **Preferences**. Open **Tasks** in the Beacon sidebar to see work in progress, retry times, the Gmail review schedule, and recent results. After you connect Gmail, Dot checks the inbox and prepares drafts and plans automatically. It posts results and any questions it needs you to answer in the main chat.
 
 The Workspace owner can open **Preferences → Admin · Shared model providers** to set an OpenAI or DeepSeek key and model ID. Beacon uses DeepSeek by default when a shared key is configured. The owner can choose a different available default, and each user can choose a configured provider for their own chat. The app stores the keys encrypted on the server and displays only their configured status. Removing or rotating a key applies to subsequent provider requests.
 

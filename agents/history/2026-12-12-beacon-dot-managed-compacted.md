@@ -55,3 +55,21 @@ Synthetic engine checks covered defaults, queued/running/completed work,
 schedule visibility, and isolation between accounts. Desktop and mobile Edge
 checks covered first-run naming, the mobile drawer, and the Tasks layout.
 
+## Beacon Dot 1.6.2
+
+The previous Gmail scan queued the first three suggestions and left the rest in
+manual review. The scheduler now queues every actionable item. The one-time
+database migration resumes unfinished suggestions and preparation errors while
+preserving completed and dismissed work.
+
+Preparation stays with the local model. Temporary errors retry after five and
+ten minutes, with retry state saved across restarts. Exhausted attempts appear
+in the chat and in recent activity. Drafts and plans post to the main chat.
+The model adds a question there only when it needs a decision, confirmation or
+essential information. Tasks displays status and opens the relevant chat.
+
+The engine regression tests cover six results from one scan, migration,
+restart-safe retries, terminal failure, and keeping the decision in chat.
+Preview 149 uses the published preview 148 bundle as its seed and retains
+installer integration 26 for Beacon-only upgrades.
+

@@ -209,9 +209,9 @@ input,.page-form textarea,.page-form select{width:100%;padding:11px;border:1px s
 .task-link{padding:0;border:0;border-radius:3px;background:none;text-align:left;color:var(--text)}
 .task-link:hover strong{text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
 .task-state{font-size:11px;border-radius:20px;padding:4px 8px;background:var(--soft);color:var(--quiet);text-align:center}
-.task-state:is([data-state="queued"],[data-state="running"]){background:var(--accent-soft);color:var(--accent)}
+.task-state:is([data-state="queued"],[data-state="running"],[data-state="retry"]){background:var(--accent-soft);color:var(--accent)}
 .task-state:is([data-state="done"],[data-state="returned"]){background:#e8f2ec;color:var(--green)}
-.task-state:is([data-state="error"],[data-state="waiting"],[data-state="suggested"]){background:#fff1dd;color:var(--amber)}
+.task-state:is([data-state="error"],[data-state="waiting"]){background:#fff1dd;color:var(--amber)}
 #name-dialog{width:min(100% - 32px,440px);max-height:calc(100dvh - 32px);margin:auto;border:1px solid var(--line);border-radius:19px;background:var(--panel);color:var(--text);padding:0}
 #name-dialog::backdrop,.nav-scrim{background:#221c2c52}
 .name-form{display:grid;gap:12px;padding:25px}

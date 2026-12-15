@@ -137,15 +137,16 @@ export function mockServices(store, config) {
   async function inboxRespond(options) {
     if (usingDeepSeek()) return generateDeepSeek(options);
     const input = JSON.parse(options.messages.at(-1).content);
-    if (options.json) {
+    if (Array.isArray(input)) {
       return JSON.stringify({ suggestions: input.flatMap(({ index, subject }) => {
         const item = mail().find(([box, id]) => source(id).title + ' · ' + mailboxNames[box] === subject);
         return item?.[2] ? [{ index, kind: item[2], summary: source(item[1]).content.slice(0, 360), nextStep: item[3] }] : [];
       }) });
     }
-    return input.task === 'reply'
+    const output = input.task === 'reply'
       ? 'Hi, could you confirm what is still outstanding and send the current record when available? Thanks, Alex.'
       : input.proposedStep;
+    return JSON.stringify({ output, question: '' });
   }
 
   async function reply({ prompt, question, sources, name, history }) {

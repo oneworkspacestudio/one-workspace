@@ -14,7 +14,7 @@ import { browserPool } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const webRoot = resolve(process.env.BEACON_WEB || join(root, 'web'));
-const version = '1.6.1';
+const version = '1.6.2';
 const managedOrigin = process.env.BEACON_WORKSPACE_ORIGIN || '';
 const managedMode = Boolean(managedOrigin);
 const mockMode = !managedMode && process.argv.includes('--mock');
