@@ -89,6 +89,22 @@ test('an unknown send outcome is visible and a duplicate approval does not resen
   assert.equal(attempts, 1);
 });
 
+test('a short approval in a different discussion cannot send an older pending draft', async t => {
+  const store = fixture(t);
+  let sends = 0;
+  const dot = createDot(store, {}, undefined, { send: async () => { sends++; } });
+  dot.recover();
+  const time = Date.now() - 2000;
+  dot.chat.post({ id: 'old-preview', kind: 'draft', body: 'Review this email', created: time });
+  dot.actions.draft(mainThread, 'old-preview', { from: 'owner@example.invalid', to: ['recipient@example.invalid'],
+    subject: 'Fixture', body: 'Fixture' });
+  dot.chat.post({ id: 'new-topic', kind: 'update', body: 'A different topic', created: time + 1000 });
+  dot.enqueue({ id: randomUUID(), thread: mainThread, prompt: 'Send it' });
+  await dot.runNext();
+  assert.equal(sends, 0);
+  assert.equal(dot.actions.pending(mainThread).length, 1);
+});
+
 test('quiet Gmail scans report a supported monthly price increase once and ignore routine receipts', async t => {
   const store = fixture(t);
   const now = Date.UTC(2026, 11, 17, 12);

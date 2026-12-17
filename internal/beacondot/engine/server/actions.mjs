@@ -130,7 +130,12 @@ export function dotActions(store, config, chat, { send = sendGmail, now = Date.n
 
   function pending(thread) {
     return db.prepare("SELECT * FROM dot_actions WHERE thread = ? AND kind = 'email' AND status = 'pending' ORDER BY created DESC LIMIT 2")
-      .all(thread).map(view);
+      .all(thread).map(row => ({ ...view(row), message: row.message }));
+  }
+
+  function linkDraft(id, thread, message) {
+    db.prepare("UPDATE dot_actions SET message = ? WHERE id = ? AND thread = ? AND kind = 'email' AND status = 'pending'")
+      .run(message, id, thread);
   }
 
   function list() {
@@ -246,5 +251,5 @@ export function dotActions(store, config, chat, { send = sendGmail, now = Date.n
     db.exec("UPDATE dot_actions SET status = 'uncertain' WHERE status = 'sending'");
   }
 
-  return { draft, schedule, watch, byMessage, pending, list, action, tick, checkWatch, watchedReply, recover };
+  return { draft, schedule, watch, byMessage, pending, linkDraft, list, action, tick, checkWatch, watchedReply, recover };
 }

@@ -138,6 +138,10 @@ function showLock() {
   $('#mock-handoff').close();
   for (const id of ['mock-scenarios', 'mock-mailboxes', 'mock-outbox', 'mock-order']) $('#' + id).replaceChildren();
   $('#activity-preview').close();
+  $('#email-editor').close();
+  editingEmail = undefined;
+  $('#email-edit-form').reset();
+  notice('#email-edit-error');
   $('#preview-image').removeAttribute('src');
   $('#model-key').value = '';
   $('#allow-cloud').checked = false;

@@ -145,16 +145,19 @@ export function createDot(store, config, browse, services = {}) {
       const now = Date.now();
       db.prepare('INSERT OR IGNORE INTO threads VALUES (?, ?, ?)').run(thread, prompt.replace(/\s+/g, ' ').slice(0, 58), now);
       db.prepare('UPDATE threads SET updated = ? WHERE id = ?').run(now, thread);
+      const pending = intent.confirm || intent.wantsEdit ? actions.pending(thread) : [];
+      const lastAssistant = intent.confirm ? db.prepare(`SELECT id FROM messages WHERE thread = ? AND role = 'assistant'
+        AND status = 'done' ORDER BY created DESC, rowid DESC LIMIT 1`).get(thread)?.id : null;
+      const draft = pending.length === 1 && (!intent.confirm || pending[0].message === lastAssistant) ? pending[0] : null;
       const insert = db.prepare('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)');
       insert.run(id + ':user', thread, 'user', prompt, now, 'done', '[]');
       insert.run(id + ':assistant', thread, 'assistant', '', now + 1, 'queued', '[]');
       db.prepare('INSERT INTO jobs VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, thread, prompt, app || null, query, now, 'queued');
       db.prepare('INSERT INTO job_models VALUES (?, ?, ?, ?)')
         .run(id, provider, modelName(store, config, provider), Number(privateContext && allowCloud && provider !== 'ollama'));
-      const pending = intent.confirm || intent.wantsEdit ? actions.pending(thread) : [];
       const timeZone = typeof input.timeZone === 'string' && input.timeZone.length <= 80 ? input.timeZone : 'Europe/London';
       db.prepare('INSERT INTO job_actions VALUES (?, ?)').run(id, JSON.stringify({
-        timeZone, pending: pending.length === 1 ? { id: pending[0].id, revision: pending[0].revision } : null
+        timeZone, pending: draft ? { id: draft.id, revision: draft.revision } : null
       }));
       if (resume && !db.prepare(`UPDATE browser_handoffs SET status = 'returned', continuation = ?, context = ?
         WHERE id = ? AND thread = ? AND status = 'waiting'`).run(id, store.seal(resume.snapshot), resume.id, thread).changes) {
@@ -254,7 +257,10 @@ export function createDot(store, config, browse, services = {}) {
         follow: prior?.follow ?? true, threadId: original?.threadId, messageId: original?.messageId };
       if (prior) {
         await actions.action({ ...pending, action: 'edit', draft: payload });
-        store.transaction(() => saveReply(job, partial, 'I updated the draft above. Send this version?'));
+        store.transaction(() => {
+          saveReply(job, partial, 'I updated the draft. Send this version?');
+          actions.linkDraft(prior.id, job.thread, message);
+        });
       } else {
         store.transaction(() => {
           saveReply(job, partial, 'I drafted the email. Send it?', sources);
@@ -418,6 +424,10 @@ export function createDot(store, config, browse, services = {}) {
         }
         return;
       }
+      if (!canBrowse && publicSearch) {
+        store.transaction(() => saveReply(job, partial, 'Live stock and prices require web search. Configure an OpenAI provider in Preferences to check them here.'));
+        return;
+      }
       const query = canBrowse && !direct && !readUrl ? publicSearch : '';
       const web = readUrl || query ? await researchWeb({ job: job.id, url: readUrl, query, start, browse }) : null;
       if (readUrl && web.results.length) {
@@ -433,8 +443,7 @@ export function createDot(store, config, browse, services = {}) {
         selected.length ? 'Connected sources: ' + selected.map(app => apps[app].name).join(', ') + '\n' + (sources.length
           ? JSON.stringify(sources.map(({ title, content }, i) => ({ label: i + 1, title, content })))
           : 'No results.') : '',
-        unavailable.length ? 'Could not check ' + unavailable.join(', ') + '.' : '',
-        publicSearch && !canBrowse ? 'Live web search is unavailable. Explain that current deals or stock require a configured OpenAI provider.' : ''
+        unavailable.length ? 'Could not check ' + unavailable.join(', ') + '.' : ''
       ].filter(Boolean).join('\n\n');
       if (context) history.at(-1).content += '\n\n' + context;
       const choice = db.prepare('SELECT provider, model FROM job_models WHERE job = ?').get(job.id);
