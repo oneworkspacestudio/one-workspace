@@ -45,6 +45,9 @@ export function workspace(dir) {
     CREATE TABLE IF NOT EXISTS job_models (
       job TEXT PRIMARY KEY REFERENCES jobs(id), provider TEXT NOT NULL, model TEXT NOT NULL, allow_cloud INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS job_actions (
+      job TEXT PRIMARY KEY REFERENCES jobs(id), value TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS inbox_reviewed (
       mailbox TEXT NOT NULL, message TEXT NOT NULL, checked INTEGER NOT NULL, PRIMARY KEY (mailbox, message)
     );
@@ -56,11 +59,23 @@ export function workspace(dir) {
     CREATE TABLE IF NOT EXISTS inbox_retries (
       task TEXT PRIMARY KEY REFERENCES inbox_suggestions(id), attempts INTEGER NOT NULL, next_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS billing_observations (
+      id TEXT PRIMARY KEY, mailbox TEXT NOT NULL, merchant TEXT NOT NULL,
+      product TEXT NOT NULL, recorded INTEGER NOT NULL, payload TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS billing_observations_lookup ON billing_observations(mailbox, merchant, recorded);
     CREATE TABLE IF NOT EXISTS chat_updates (
       message TEXT PRIMARY KEY REFERENCES messages(id), kind TEXT NOT NULL,
       suggestion TEXT REFERENCES inbox_suggestions(id)
     );
     CREATE INDEX IF NOT EXISTS chat_updates_suggestion ON chat_updates(suggestion);
+    CREATE TABLE IF NOT EXISTS dot_actions (
+      id TEXT PRIMARY KEY, thread TEXT NOT NULL REFERENCES threads(id),
+      message TEXT REFERENCES messages(id) ON DELETE CASCADE, kind TEXT NOT NULL,
+      status TEXT NOT NULL, payload TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+      created INTEGER NOT NULL, due INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS dot_actions_schedule ON dot_actions(kind, status, due);
     CREATE TABLE IF NOT EXISTS browser_handoffs (
       id TEXT PRIMARY KEY, thread TEXT NOT NULL REFERENCES threads(id), message TEXT UNIQUE NOT NULL REFERENCES messages(id),
       url TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL,

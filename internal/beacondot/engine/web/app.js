@@ -213,7 +213,9 @@ function updateWorkspace(state) {
     const icon = node('span', { gmail: 'M', drive: '△', calendar: '□' }[app.id], 'tool-icon');
     icon.setAttribute('aria-hidden', 'true');
     const description = node('div');
-    const detail = state.mock ? (app.connected ? 'Connected · mock data' : 'Disconnected · mock data') : app.connected ? 'Connected · read access' : app.configured ? 'Read access' : 'Google OAuth setup required';
+    const detail = state.mock ? (app.connected ? 'Connected · mock data' : 'Disconnected · mock data') :
+      app.connected ? app.canSend ? 'Connected · read and send' : 'Connected · read access' :
+        app.configured ? 'Read access' : 'Google OAuth setup required';
     description.append(node('strong', app.name), node('small', detail));
     const button = node('button', app.connected ? 'Disconnect' : 'Connect', 'primary' + (app.connected ? ' secondary' : ''));
     button.type = 'button';
@@ -232,7 +234,11 @@ function updateWorkspace(state) {
         button.disabled = false;
       }
     });
-    card.append(icon, description, button);
+    if (app.id === 'gmail' && app.connected && !app.canSend && !state.mock) {
+      const controls = node('div', '', 'app-controls');
+      controls.append(connectionButton('Enable sending'), button);
+      card.append(icon, description, controls);
+    } else card.append(icon, description, button);
     return card;
   }));
   updateThreads();
@@ -474,6 +480,101 @@ function taskControls(message) {
   return controls;
 }
 
+function connectionButton(label) {
+  const button = node('button', label, 'primary secondary');
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const status = $('#apps').hidden ? '#chat-error' : '#apps-status';
+    try { window.location.assign((await api('apps/gmail/enable-sending', {})).url); }
+    catch (error) {
+      notice(status, error.message, true);
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
+function actionButton(item, action, label, variant = 'text-button') {
+  const button = node('button', label, variant);
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    notice('#chat-error');
+    try { await api('actions', { id: item.id, revision: item.revision, action }); }
+    catch (error) { notice('#chat-error', error.message, true); }
+    finally {
+      await refreshMessages().catch(() => {});
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
+let editingEmail;
+function editEmail(item) {
+  editingEmail = item;
+  $('#email-to').value = item.to.join(', ');
+  $('#email-cc').value = item.cc.join(', ');
+  $('#email-subject').value = item.subject;
+  $('#email-body').value = item.body;
+  $('#email-follow').checked = item.follow;
+  notice('#email-edit-error');
+  $('#email-editor').showModal();
+}
+
+$('#close-email-editor').addEventListener('click', () => $('#email-editor').close());
+$('#email-editor').addEventListener('close', () => { editingEmail = undefined; });
+$('#email-edit-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!editingEmail) return;
+  event.submitter.disabled = true;
+  try {
+    await api('actions', { id: editingEmail.id, revision: editingEmail.revision, action: 'edit', draft: {
+      to: $('#email-to').value, cc: $('#email-cc').value, subject: $('#email-subject').value,
+      body: $('#email-body').value, follow: $('#email-follow').checked
+    } });
+    $('#email-editor').close();
+    await refreshMessages();
+  } catch (error) { notice('#email-edit-error', error.message, true); }
+  finally { event.submitter.disabled = false; }
+});
+
+function actionCard(item) {
+  const card = node('div', '', 'action-card');
+  const controls = node('div', '', 'button-row update-actions');
+  if (item.kind === 'email') {
+    const label = { pending: 'Email draft', sending: 'Sending…', sent: 'Email sent', cancelled: 'Left unsent',
+      uncertain: 'Check Gmail Sent mail for this email' };
+    card.append(node('strong', label[item.status]), node('small', 'From ' + item.from),
+      node('small', 'To ' + item.to.join(', ')));
+    if (item.cc.length) card.append(node('small', 'Cc ' + item.cc.join(', ')));
+    card.append(node('strong', item.subject), node('div', item.body, 'email-body-preview'));
+    if (item.status === 'sent') {
+      const link = node('a', 'Open in Sent mail');
+      link.href = item.sentURL;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      controls.append(link);
+    }
+    if (item.status === 'pending') {
+      const edit = node('button', 'Edit', 'text-button');
+      edit.type = 'button';
+      edit.addEventListener('click', () => editEmail(item));
+      controls.append(item.canSend ? actionButton(item, 'send', 'Send', 'primary') : connectionButton('Enable Gmail sending'),
+        edit, actionButton(item, 'cancel', 'Leave unsent'));
+    }
+  } else {
+    const when = item.kind === 'reminder' ? taskDate.format(item.due) : '';
+    card.append(node('strong', item.title));
+    if (when) card.append(node('small', when));
+    if (item.status === 'scheduled') controls.append(actionButton(item, 'cancel', 'Cancel'));
+    else if (item.status === 'cancelled') card.append(node('small', 'Cancelled'));
+  }
+  if (controls.childElementCount) card.append(controls);
+  return card;
+}
+
 function updateWorking(value) {
   working = value;
   $('#send').disabled = value || sending;
@@ -565,7 +666,8 @@ function renderMessage(message) {
     if (message.role === 'assistant') {
       const header = node('header', '✦ ' + workspace.name);
       if (message.update_kind) {
-        const label = { suggestion: 'Gmail follow-up', draft: 'Gmail draft', plan: 'Action plan', status: 'Gmail update', 'mock-service': 'Mock service update' };
+        const label = { suggestion: 'Gmail follow-up', draft: 'Gmail draft', plan: 'Action plan', status: 'Gmail update',
+          savings: 'Potential savings', reminder: 'Reminder', 'reply-watch': 'Gmail reply', 'mock-service': 'Mock service update' };
         const time = new Date(message.created).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
         header.append(node('span', (label[message.update_kind] || 'Update') + ' · ' + time, 'update-label'));
       }
@@ -579,6 +681,7 @@ function renderMessage(message) {
     if (pending) reply.setAttribute('aria-busy', 'true');
     element.append(reply);
     if (message.handoff_id) element.append(handoffCard(message));
+    for (const item of message.actions || []) element.append(actionCard(item));
     if (message.mock_choices?.length) {
       const choices = node('div', '', 'button-row update-actions');
       for (const text of message.mock_choices) choices.append(mockPrompt(text));
@@ -730,7 +833,9 @@ async function refreshMessages() {
   }
 }
 
-const taskKinds = { reply: 'Chat reply', 'gmail-reply': 'Gmail draft', 'gmail-plan': 'Gmail follow-up', browser: 'Browser handoff' };
+const taskKinds = { reply: 'Chat reply', 'gmail-reply': 'Gmail draft', 'gmail-plan': 'Gmail follow-up', 'gmail-update': 'Gmail update',
+  'gmail-savings': 'Potential savings', reminder: 'Reminder', 'reply-watch': 'Gmail watch',
+  'public-watch': 'Web watch', browser: 'Browser handoff' };
 const taskStates = { queued: 'Queued', running: 'Running', retry: 'Retry scheduled', waiting: 'Continue in chat',
   done: 'Completed', error: 'Couldn’t finish', returned: 'Control returned', cancelled: 'Cancelled' };
 const taskDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -753,7 +858,7 @@ function taskRow(title, detail, status, label, threadId) {
   return row;
 }
 
-function renderTasks({ schedule, active, recent }) {
+function renderTasks({ schedule, scheduled = [], active, recent }) {
   const renderRows = (target, entries, empty) => $(target).replaceChildren(...(entries.length ?
     entries.map(task => {
       const retry = task.status === 'queued' && task.retry_at > Date.now();
@@ -772,7 +877,10 @@ function renderTasks({ schedule, active, recent }) {
       ].filter(Boolean).join(' · ')
     : 'Connect Gmail to schedule inbox reviews.';
   $('#tasks-schedule').replaceChildren(taskRow('Gmail inbox review', times,
-    schedule.connected ? schedule.phase : 'inactive', schedule.connected ? phases[schedule.phase] || 'Scheduled' : 'Disconnected'));
+    schedule.connected ? schedule.phase : 'inactive', schedule.connected ? phases[schedule.phase] || 'Scheduled' : 'Disconnected'),
+  ...scheduled.map(item => taskRow(item.title, item.kind === 'public-watch' ? 'Next check ' + taskDate.format(item.created) :
+    item.kind === 'reminder' ? taskDate.format(item.created) : 'Until ' + taskDate.format(item.created),
+  'scheduled', 'Scheduled', item.thread)));
 }
 
 async function refreshTasks() {
@@ -916,7 +1024,8 @@ $('#message-form').addEventListener('submit', async event => {
   notice('#chat-error');
   const current = thread;
   const payload = { thread: current, prompt, app: $('#source').value, query: $('#query').hidden ? '' : $('#query').value,
-    provider: workspace.models.active, allowCloud: !$('#model-consent').hidden && $('#allow-cloud').checked };
+    provider: workspace.models.active, allowCloud: !$('#model-consent').hidden && $('#allow-cloud').checked,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   const signature = JSON.stringify(payload);
   if (signature !== draftText || !draftId) draftId = crypto.randomUUID();
   draftText = signature;

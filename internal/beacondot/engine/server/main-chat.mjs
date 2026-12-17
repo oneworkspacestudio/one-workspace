@@ -7,12 +7,12 @@ export function mainChat(store) {
     db.prepare('INSERT OR IGNORE INTO threads VALUES (?, ?, ?)').run(mainThread, 'Beacon chat', 0);
   }
 
-  function post({ id, kind, body, created, suggestion = null, sources = [] }) {
+  function post({ id, kind, body, created, suggestion = null, sources = [], thread = mainThread }) {
     const inserted = db.prepare('INSERT OR IGNORE INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(id, mainThread, 'assistant', body, created, 'done', JSON.stringify(sources));
+      .run(id, thread, 'assistant', body, created, 'done', JSON.stringify(sources));
     if (!inserted.changes) return;
     db.prepare('INSERT INTO chat_updates VALUES (?, ?, ?)').run(id, kind, suggestion);
-    db.prepare('UPDATE threads SET updated = max(updated, ?) WHERE id = ?').run(created, mainThread);
+    db.prepare('UPDATE threads SET updated = max(updated, ?) WHERE id = ?').run(created, thread);
     if (suggestion) store.set('main.chatHasGmailData', 'yes');
   }
 
@@ -24,11 +24,11 @@ export function mainChat(store) {
     });
   }
 
-  function prepared(item, output, created) {
+  function prepared(item, output, created, related = []) {
     post({
-      id: 'gmail:' + item.id + ':prepared', kind: item.kind === 'reply' ? 'draft' : 'plan', suggestion: item.id,
-      body: item.subject + '\n\n' + output, created,
-      sources: [{ title: 'Open in Gmail', url: item.url }]
+      id: 'gmail:' + item.id + ':prepared', kind: item.kind === 'reply' ? 'draft' : item.kind,
+      suggestion: item.id, body: output, created,
+      sources: [{ title: 'Open in Gmail', url: item.url }, ...related.filter(source => source.url !== item.url)]
     });
   }
 

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Beacon Dot</title>
-  <link rel="stylesheet" href="./app.css?v=1.6.2">
-  <script type="module" src="./app.js?v=1.6.2"></script>
+  <link rel="stylesheet" href="./app.css?v=1.7.0">
+  <script type="module" src="./app.js?v=1.7.0"></script>
 </head>
 <body>
   <section id="lock" class="lock" aria-labelledby="lock-title" hidden>
@@ -195,6 +195,21 @@
       <input id="first-name" maxlength="32" placeholder="For example, Beacon" required autofocus>
       <button class="primary" type="submit">Continue</button>
       <p id="name-status" class="notice" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="email-editor" aria-labelledby="email-editor-title">
+    <form id="email-edit-form" class="dialog-card">
+      <h2 id="email-editor-title">Edit email</h2>
+      <label>To <input id="email-to" required></label>
+      <label>Cc <input id="email-cc"></label>
+      <label>Subject <input id="email-subject" maxlength="200" required></label>
+      <label>Message <textarea id="email-body" maxlength="10000" rows="8" required></textarea></label>
+      <label><input id="email-follow" type="checkbox"> Watch for a reply</label>
+      <p id="email-edit-error" class="notice" role="status"></p>
+      <div class="button-row">
+        <button class="primary" type="submit">Save draft</button>
+        <button class="text-button" id="close-email-editor" type="button">Cancel</button>
+      </div>
     </form>
   </dialog>
   <dialog id="activity-preview" aria-labelledby="preview-title">

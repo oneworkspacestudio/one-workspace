@@ -2,7 +2,11 @@
 
 Install Beacon Dot from the **Creative & Development** category in One Workspace. Open it from Apps and use your usual MyAccounts sign-in. Each Workspace account has its own conversations, preferences, and connected apps.
 
-Choose a name for your Dot when you open it for the first time. You can rename it in **Preferences**. Open **Tasks** in the Beacon sidebar to see work in progress, retry times, the Gmail review schedule, and recent results. After you connect Gmail, Dot checks the inbox and prepares drafts and plans automatically. It posts results and any questions it needs you to answer in the main chat.
+Choose a name for your Dot when you open it for the first time. You can rename it in **Preferences**. Open **Tasks** to see work in progress, scheduled reminders and watches, and recent results. Dot checks connected Gmail in the background and posts a short update when it finds a useful result or needs a decision.
+
+Ask Dot to find an email or document, draft a reply, check a bill, or set a reminder. Dot can compare recurring charges and flag price increases and possible overlapping subscriptions using source emails. For public deals and stock watches, configure OpenAI in Preferences. Dot can check an item twice a day for a week and post the first sourced match.
+
+Enable Gmail sending in **Connected apps** or from a draft card. Google asks you to grant sending access for your connected Gmail account. The card shows the sender, recipients, subject and exact text. You can edit the draft, send it from chat, or leave it unsent. A draft can watch for a reply for seven days after sending.
 
 The Workspace owner can open **Preferences → Admin · Shared model providers** to set an OpenAI or DeepSeek key and model ID. Beacon uses DeepSeek by default when a shared key is configured. The owner can choose a different available default, and each user can choose a configured provider for their own chat. The app stores the keys encrypted on the server and displays only their configured status. Removing or rotating a key applies to subsequent provider requests.
 

@@ -14,7 +14,7 @@ import { browserPool } from './browser.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const webRoot = resolve(process.env.BEACON_WEB || join(root, 'web'));
-const version = '1.6.2';
+const version = '1.7.0';
 const managedOrigin = process.env.BEACON_WORKSPACE_ORIGIN || '';
 const managedMode = Boolean(managedOrigin);
 const mockMode = !managedMode && process.argv.includes('--mock');
@@ -168,7 +168,7 @@ async function route(req, res) {
   }
   const user = managedUser || session(req, secure);
   if (!user) throw new HttpError(401, 'Unlock your workspace.');
-  const { store, db, state: dotState, tasks, setModel, enqueue, manualHandoff, inbox, work, mock } = getDot(user.id);
+  const { store, db, state: dotState, tasks, setModel, enqueue, manualHandoff, inbox, work, mock, actions } = getDot(user.id);
   const state = () => ({ ...dotState(), managed: managedMode, account: { id: user.id, username: user.username, owner: user.owner } });
   if (req.method === 'GET' && path === '/api/state') return send(res, 200, state());
   if (req.method === 'GET' && path === '/api/tasks') return send(res, 200, tasks());
@@ -281,6 +281,7 @@ async function route(req, res) {
     inbox.action(id, action);
     return send(res, 200, { ok: true });
   }
+  if (path === '/api/actions' && req.method === 'POST') return send(res, 200, await actions.action(await body(req)));
   if (req.method === 'GET' && path === '/api/messages') {
     const thread = url.searchParams.get('thread');
     if (!uuidPattern.test(thread)) throw new HttpError(400, 'Invalid conversation.');
@@ -299,8 +300,10 @@ async function route(req, res) {
       if (!byMessage.has(message)) byMessage.set(message, []);
       byMessage.get(message).push(entry);
     }
+    const chatActions = actions.byMessage(thread);
     for (const message of messages) {
       if (byMessage.has(message.id)) message.work = byMessage.get(message.id);
+      if (chatActions.has(message.id)) message.actions = chatActions.get(message.id);
       if (mock) {
         const choices = mock.read('choices.' + message.id, null);
         if (choices) message.mock_choices = choices;
@@ -338,15 +341,19 @@ async function route(req, res) {
       if (app === 'Gmail') {
         inbox.connected();
       }
-      res.writeHead(303, { Location: (bridge ? new URL(managedOrigin).pathname : '') + '/?connected=' + encodeURIComponent(app) + (app === 'Gmail' ? '#chat' : '#apps') });
+      res.writeHead(303, { Location: (bridge ? new URL(managedOrigin).pathname : '') + '/?connected=' + encodeURIComponent(app) +
+        (app.startsWith('Gmail') ? '#chat' : '#apps') });
     } catch (error) {
       res.writeHead(303, { Location: (bridge ? new URL(managedOrigin).pathname : '') + '/?connection_error=' + encodeURIComponent(error.message) + '#apps' });
     }
     return res.end();
   }
-  const appRoute = /^\/api\/apps\/(gmail|drive|calendar)\/(connect|disconnect)$/.exec(path);
+  const appRoute = /^\/api\/apps\/(gmail|drive|calendar)\/(connect|disconnect|enable-sending)$/.exec(path);
   if (appRoute && req.method === 'POST') {
     const [, app, action] = appRoute;
+    if (action === 'enable-sending' && (app !== 'gmail' || mock || !store.token('gmail'))) {
+      throw new HttpError(409, 'Connect Gmail before enabling sending.');
+    }
     if (mock) {
       if (action === 'connect' && !mock.connected(app)) {
         store.saveToken(app, mock.mockToken);
@@ -364,7 +371,7 @@ async function route(req, res) {
     }
     if (!googleReady) throw new HttpError(503, 'Google OAuth credentials are required.');
     if (origin !== new URL(config.googleRedirect).origin) throw new HttpError(400, 'Connect using ' + new URL(config.googleRedirect).origin + '.');
-    return send(res, 200, { url: authorize(store, app, user.session || user.id, config) });
+    return send(res, 200, { url: authorize(store, action === 'enable-sending' ? 'gmail-send' : app, user.session || user.id, config) });
   }
   throw new HttpError(404, 'This workspace route does not exist.');
 }
@@ -384,8 +391,10 @@ server.listen(port, '127.0.0.1', () => {
   if (!bridge) getDot('owner');
   const runNext = pump('runNext');
   const runInbox = pump('runInbox');
+  const runWatches = pump('runWatches');
   setInterval(runNext, 750).unref();
   setInterval(runInbox, 1000).unref();
+  setInterval(runWatches, 10000).unref();
   setInterval(browsers.reap, 30000).unref();
   runInbox();
   if (bridge) console.log('BEACON_PORT ' + server.address().port);

@@ -73,3 +73,21 @@ restart-safe retries, terminal failure, and keeping the decision in chat.
 Preview 149 uses the published preview 148 bundle as its seed and retains
 installer integration 26 for Beacon-only upgrades.
 
+## Beacon Dot 1.7.0
+
+The reviewed conversation emphasized verified changes, succinct updates and
+concrete follow-through. Gmail triage now posts the finished result once and
+suppresses routine receipts and low-value notices. Billing facts are checked
+against email evidence and compared locally. Possible overlapping subscriptions
+and evidenced price increases appear with their source messages.
+
+Chat supports local Gmail and Drive lookups, editable Gmail drafts, explicit
+approval and one-attempt sending with an uncertain-outcome state. Gmail sends
+require the same connected mailbox and a user-granted send scope. Reminders,
+reply watches and public stock watches persist across restarts. Public lookup
+uses configured OpenAI web search and receives the current public query.
+Private Google data remains local by default.
+
+Preview 150 pins public preview 149 and uses the Beacon package namespace
+and integration 26. Test data and transcript content stay outside the release.
+
