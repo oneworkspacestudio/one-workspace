@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { dotActions, reminderRequest } from '../server/actions.mjs';
+import { dotActions, reminderRequest } from '../server/chat-work.mjs';
 import { createDot } from '../server/dot.mjs';
 import { gmailPayload } from '../server/google.mjs';
 import { proactiveInbox } from '../server/inbox.mjs';

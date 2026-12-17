@@ -88,6 +88,9 @@ reply watches and public stock watches persist across restarts. Public lookup
 uses configured OpenAI web search and receives the current public query.
 Private Google data remains local by default.
 
-Preview 150 pins public preview 149 and uses the Beacon package namespace
-and integration 26. Test data and transcript content stay outside the release.
+Preview 150 pins public preview 149. The app-only acceptance run showed that
+older Workspace controllers drop new package IDs during updates of installed
+apps. Beacon keeps the 31-file runtime contract and integration 26 by using
+the existing chat work, main chat and inbox modules. Test data and transcript
+content stay outside the release.
 

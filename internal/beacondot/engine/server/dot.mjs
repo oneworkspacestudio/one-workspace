@@ -3,13 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { apps, gmailCanSend, gmailIdentity, readApp } from './google.mjs';
 import { generate, modelName, providers, providerState } from './models.mjs';
 import { proactiveInbox } from './inbox.mjs';
-import { mainChat, mainThread } from './main-chat.mjs';
+import { chatIntent, mainChat, mainThread } from './main-chat.mjs';
 import { browserReply, browserUrl, requestBrowser, requestPageRead } from './browser.mjs';
-import { activityLog } from './chat-work.mjs';
+import { activityLog, dotActions, reminderRequest } from './chat-work.mjs';
 import { hostedResearch, publicQuery, researchWeb, searchQuery } from './web-research.mjs';
 import { mockServices } from './mock-services.mjs';
-import { dotActions, reminderRequest } from './actions.mjs';
-import { chatIntent } from './chat-intent.mjs';
 
 export const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
