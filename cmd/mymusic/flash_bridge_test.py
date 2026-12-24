@@ -1,0 +1,96 @@
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from unittest import TestCase, main
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from flash_bridge import BridgeHandler
+
+
+SONG_ID = "1234567890abcdef1234567890abcdef"
+
+
+class FakeFlash(BaseHTTPRequestHandler):
+    def send(self, body, content_type="application/json"):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/api/info":
+            self.send(b'{"readiness":"ready"}')
+        elif self.path == f"/api/sessions/{SONG_ID}":
+            self.send(json.dumps({"status": self.server.song_status}).encode())
+        elif self.path == f"/api/sessions/{SONG_ID}/wav":
+            self.send(b"fixture WAV bytes", "audio/wav")
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        if self.path != "/api/sessions":
+            self.send_error(404)
+            return
+        self.server.inputs = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.send(json.dumps({"id": SONG_ID}).encode())
+
+    def log_message(self, _format, *_args):
+        pass
+
+
+class FlashBridgeTest(TestCase):
+    def server(self, handler):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server
+
+    def setUp(self):
+        self.flash = self.server(FakeFlash)
+        self.bridge = self.server(BridgeHandler)
+        self.bridge.flash_origin = f"http://127.0.0.1:{self.flash.server_port}"
+        self.origin = f"http://127.0.0.1:{self.bridge.server_port}"
+
+    def request(self, route, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        with urlopen(Request(self.origin + route, data=data), timeout=3) as response:
+            return json.load(response)["data"]
+
+    def test_vuno_lifecycle(self):
+        self.assertEqual(self.request("/health"), {"status": "ok"})
+        started = self.request("/release_task", {
+            "prompt": "Instrumental request", "lyrics": "[Instrumental]", "audio_duration": 20, "bpm": 95,
+        })
+        self.assertEqual(started["task_id"], SONG_ID)
+        self.assertEqual(self.flash.inputs, {
+            "caption": "Instrumental request", "lyrics": "", "duration": 20, "bpm": 95, "abc": False,
+        })
+        for status, expected in (("queued", 0), ("failed", 2), ("complete", 1)):
+            self.flash.song_status = status
+            result = self.request("/query_result", {"task_id_list": [SONG_ID]})[0]
+            self.assertEqual(result["status"], expected)
+        route = json.loads(result["result"])[0]["file"]
+        with urlopen(self.origin + route, timeout=3) as response:
+            self.assertEqual(response.headers["Content-Type"], "audio/wav")
+            self.assertEqual(response.read(), b"fixture WAV bytes")
+
+    def test_vocals_preserve_supplied_lyrics(self):
+        self.request("/release_task", {"prompt": "Vocal request", "lyrics": "[Verse]\nSupplied text", "vocal_language": "en"})
+        self.assertEqual(self.flash.inputs["lyrics"], "[Verse]\nSupplied text")
+        self.assertEqual(self.flash.inputs["language"], "en")
+
+    def test_flash_requires_lyrics_for_automatic_vocals(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/release_task", {"prompt": "Vocal request", "sample_query": "Vocal request"})
+        with caught.exception as response:
+            self.assertEqual(response.code, 400)
+            self.assertIn("Flash needs lyrics", json.load(response)["error"])
+        self.assertFalse(hasattr(self.flash, "inputs"))
+
+
+if __name__ == "__main__":
+    main()
