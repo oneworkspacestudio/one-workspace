@@ -78,6 +78,7 @@ func Icon(app string) string {
 		"wardrobe":      "my_wardrobe",
 		"fieldnotes":    "ai_fieldnotes",
 		"beacon":        "beacon_dot",
+		"pipkin":        "pipkin_voice_studio",
 		"mymusic":       "my_music_studio",
 		"pet":           "pet",
 		"websearch":     "web_search",

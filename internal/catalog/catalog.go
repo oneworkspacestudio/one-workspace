@@ -66,7 +66,8 @@ const (
 	FieldnotesIntegration         = 24
 	WardrobeIntegration           = 25
 	BeaconIntegration             = 26
-	InstallerIntegration          = BeaconIntegration
+	PipkinVoiceIntegration        = 27
+	InstallerIntegration          = PipkinVoiceIntegration
 )
 
 func (c Catalog) Validate() error {

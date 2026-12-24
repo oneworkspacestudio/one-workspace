@@ -506,6 +506,17 @@
       "sinceIntegration": 26
     },
     {
+      "id": "pipkin",
+      "name": "Pipkin Voice Studio",
+      "route": "/pipkin",
+      "repository": "oneworkspacestudio/one-workspace",
+      "oidc": true,
+      "foundation": true,
+      "updateGroup": "pipkin",
+      "recovery": "app",
+      "sinceIntegration": 27
+    },
+    {
       "id": "wardrobe",
       "name": "My Wardrobe",
       "route": "/wardrobe",

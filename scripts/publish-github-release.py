@@ -93,8 +93,17 @@ def beacon_package_paths():
     return paths
 
 
+def pipkin_package_paths():
+    return {
+        'pipkin': 'PipkinVoiceStudio.exe',
+        'pipkin-runtime': 'PipkinVoiceStudio/runtime.zip',
+        'pipkin-contract': 'docs/PipkinVoiceStudio/compatibility.json',
+        'pipkin-guide': 'docs/PipkinVoiceStudio/guide.md',
+    }
+
+
 def validate_managed_catalog(catalog):
-    if catalog.get('installerIntegration') != 26:
+    if catalog.get('installerIntegration') != 27:
         raise RuntimeError('Use the current installer contract for complete app-owned runtimes')
     registry = json.loads((ROOT / 'internal/catalog/managed-apps.json').read_text(encoding='utf-8'))['apps']
     independent = {a['id'] for a in registry if a.get('independentDistribution')}
@@ -114,6 +123,9 @@ def validate_managed_catalog(catalog):
     for identifier, path in beacon_package_paths().items():
         if packages.get(identifier, {}).get('file') != path:
             raise RuntimeError('Beacon Dot runtime package missing or misplaced: ' + identifier)
+    for identifier, path in pipkin_package_paths().items():
+        if packages.get(identifier, {}).get('file') != path:
+            raise RuntimeError('Pipkin Voice Studio runtime package missing or misplaced: ' + identifier)
 
 
 def upload_commands(tag, paths, limit=24000):

@@ -6,7 +6,7 @@
 </div>
 
 <!-- app-overview:start -->
-![The complete One Workspace app collection](docs/branding/app-suite-b4e168fd.png)
+![The complete One Workspace app collection](docs/branding/app-suite-84f0e6ed.png)
 <!-- app-overview:end -->
 
 ## A place for your everyday work
@@ -26,6 +26,11 @@ Choose an app name to learn more. The full collection is listed below, including
 <table>
   <thead><tr><th colspan="2">App</th><th>What you can do</th></tr></thead>
   <tbody>
+    <tr>
+      <td align="center" width="56"><img src="internal/branding/icons/pipkin_voice_studio.svg" alt="" width="40" height="40"></td>
+      <td><a href="docs/PIPKIN_VOICE.md"><strong>Pipkin Voice Studio</strong></a></td>
+      <td>Replace voices in existing speech and singing on your Windows workstation.</td>
+    </tr>
     <tr>
       <td align="center" width="56"><img src="internal/branding/icons/one_workspace.svg" alt="" width="40" height="40"></td>
       <td><a href="https://github.com/oneworkspacestudio/one-workspace"><strong>One Workspace</strong></a></td>

@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$Catalog)
 $ErrorActionPreference='Stop'
 $cat=Get-Content -LiteralPath $Catalog -Raw|ConvertFrom-Json
-if($cat.installerIntegration -notin @(18,19,20,21,22,23,24,25,26)){throw 'Missing installer compatibility guard for complete app-owned runtimes'}
+if($cat.installerIntegration -notin @(18,19,20,21,22,23,24,25,26,27)){throw 'Missing installer compatibility guard for complete app-owned runtimes'}
 if($cat.installerIntegration -ge 22){
  $external=@((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../internal/catalog/managed-apps.json') -Raw|ConvertFrom-Json).apps|Where-Object independentDistribution)
  foreach($app in $external){
@@ -34,6 +34,10 @@ if($cat.installerIntegration -ge 26){
  $beacon=$cat.apps|Where-Object id -CEQ 'beacon'
  if(-not $beacon.oidc -or -not $beacon.stripPrefix -or $beacon.route -cne '/beacon' -or $beacon.callback -cne '/beacon/auth/callback' -or $beacon.port -ne 9052 -or 'accounts' -cnotin $beacon.depends -or $cat.packages.beacon.file -cne 'BeaconDot.exe'){throw 'Beacon Dot managed launch contract is incomplete'}
  foreach($owned in @('beacon-node','beacon-node-license','beacon-server-server.mjs','beacon-web-index.html','beacon-contract')){if(-not $cat.packages.$owned){throw "Beacon Dot is missing $owned"}}
+}
+if($cat.installerIntegration -ge 27){
+ $pipkin=$cat.apps|Where-Object id -CEQ 'pipkin'
+ if(-not $pipkin.oidc -or -not $pipkin.stripPrefix -or $pipkin.route -cne '/pipkin' -or $pipkin.callback -cne '/pipkin/auth/callback' -or $pipkin.port -ne 9053 -or 'accounts' -cnotin $pipkin.depends -or $cat.packages.pipkin.file -cne 'PipkinVoiceStudio.exe' -or $cat.packages.'pipkin-runtime'.file -cne 'PipkinVoiceStudio/runtime.zip' -or -not $cat.packages.'pipkin-contract' -or -not $cat.packages.'pipkin-guide'){throw 'Pipkin Voice Studio managed runtime contract is incomplete'}
 }
 $gameStudio=$cat.apps|Where-Object id -CEQ 'gamestudio'
 if(-not $gameStudio.oidc -or $gameStudio.route -cne '/gamestudio' -or $gameStudio.port -ne 9045 -or $cat.packages.gamestudio.file -cne 'GameStudio.exe' -or -not $cat.packages.'gamestudio-contract'){throw 'Game Studio runtime contract is incomplete'}

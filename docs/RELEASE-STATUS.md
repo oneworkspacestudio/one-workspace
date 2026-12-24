@@ -1,5 +1,14 @@
 # One Workspace release status
 
+## Preview 151 with Pipkin Voice Studio
+
+Pipkin Voice Studio is available as an optional Creative & Development app.
+Open it as the Workspace owner to convert an existing singing or speech
+recording locally on the Windows workstation. Compare the recordings, reuse
+voice profiles and export a WAV or a return package for Pipkin Studio on Android.
+Set up the engines you want in Voice Studio Settings.
+[See the Pipkin Voice Studio guide](PIPKIN_VOICE.md).
+
 ## Preview144 with Vuno lyric timing
 
 Vuno estimates the track length from the written lines, sections and tempo.

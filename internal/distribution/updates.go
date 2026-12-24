@@ -99,6 +99,7 @@ var updateGroups = []updateGroup{
 	{"wardrobe", "My Wardrobe", "my-wardrobe", []string{"wardrobe"}},
 	{"fieldnotes", "AI Fieldnotes", "one-workspace", []string{"fieldnotes"}},
 	{"beacon", "Beacon Dot", "one-workspace", []string{"beacon"}},
+	{"pipkin", "Pipkin Voice Studio", "one-workspace", []string{"pipkin"}},
 	{"mymusic", "Vuno", "one-workspace", []string{"mymusic"}},
 	{"websearch", "Web Search", "one-workspace", []string{"websearch"}},
 	{"survival", "My Survival", "my-survival", []string{"survival"}},
@@ -311,6 +312,9 @@ func suiteUpdateGroups(latest catalog.Catalog) []updateGroup {
 func updatePackageOwner(id string) string {
 	if id == "beacon" || strings.HasPrefix(id, "beacon-") {
 		return "beacon"
+	}
+	if id == "pipkin" || strings.HasPrefix(id, "pipkin-") {
+		return "pipkin"
 	}
 	if id == "pet" || strings.HasPrefix(id, "pet-") {
 		return "pet"

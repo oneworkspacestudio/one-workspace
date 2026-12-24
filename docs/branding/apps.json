@@ -1,5 +1,12 @@
 [
   {
+    "id": "pipkin",
+    "icon": "pipkin_voice_studio",
+    "name": "Pipkin Voice Studio",
+    "description": "Replace voices in existing speech and singing on your Windows workstation.",
+    "url": "docs/PIPKIN_VOICE.md"
+  },
+  {
     "id": "workspace",
     "icon": "one_workspace",
     "name": "One Workspace",

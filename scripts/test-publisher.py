@@ -13,18 +13,19 @@ class PublisherWindowsArguments(unittest.TestCase):
     def test_publisher_requires_current_complete_inventory(self):
         registry=json.loads((publisher.ROOT/'internal/catalog/managed-apps.json').read_text())['apps']
         apps=[dict(id=a['id'],name=a['name'],route=a['route'],oidc=a['oidc'],source='https://github.com/'+a['repository']+'/releases/tag/test') for a in registry if not a.get('independentDistribution')]
-        packages = {key: dict(file=path) for key, path in publisher.beacon_package_paths().items()}
-        candidate = dict(installerIntegration=26, apps=apps, packages=packages)
+        runtime_paths = {**publisher.beacon_package_paths(), **publisher.pipkin_package_paths()}
+        packages = {key: dict(file=path) for key, path in runtime_paths.items()}
+        candidate = dict(installerIntegration=27, apps=apps, packages=packages)
         publisher.validate_managed_catalog(candidate)
-        for missing in ('beacon', 'wardrobe', 'podcasts', 'gamestudio', 'pet', 'books', 'aiservice', 'sunnymoon', 'mymusic'):
+        for missing in ('pipkin', 'beacon', 'wardrobe', 'podcasts', 'gamestudio', 'pet', 'books', 'aiservice', 'sunnymoon', 'mymusic'):
             with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'inventory differs'):
                 publisher.validate_managed_catalog({**candidate, 'apps': [a for a in apps if a['id'] != missing]})
-        for older in (16, 23, 25):
+        for older in (16, 23, 25, 26):
             with self.subTest(older=older), self.assertRaisesRegex(RuntimeError, 'current installer contract'):
                 publisher.validate_managed_catalog({**candidate, 'installerIntegration': older})
         with self.assertRaisesRegex(RuntimeError, 'separately distributed'):
             publisher.validate_managed_catalog({**candidate, 'packages': {**packages, 'froststock': {}}})
-        for missing in ('beacon-node', 'beacon-server-server.mjs', 'beacon-web-index.html'):
+        for missing in ('pipkin-runtime', 'beacon-node', 'beacon-server-server.mjs', 'beacon-web-index.html'):
             with self.subTest(missing=missing), self.assertRaisesRegex(RuntimeError, 'runtime package missing'):
                 publisher.validate_managed_catalog({**candidate, 'packages': {k: v for k, v in packages.items() if k != missing}})
     def test_large_catalog_uploads_every_asset_once_with_bounded_utf16_commands(self):

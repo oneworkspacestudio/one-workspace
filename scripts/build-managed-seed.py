@@ -18,6 +18,7 @@ from mymusic_component import mymusic_component
 from fieldnotes_component import fieldnotes_component
 from wardrobe_component import wardrobe_component
 from beacon_component import beacon_component
+from pipkin_component import pipkin_component
 from sunnymoon_component import sunnymoon_component
 from pet_component import pet_component
 from tube_component import tube_replacements
@@ -114,6 +115,12 @@ def main():
  cache=Path(a.cache).resolve();out=Path(a.out).resolve();cache.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
  lock=json.loads((ROOT/'organization-components.lock.json').read_text(encoding='utf-8-sig'))
  candidate = any(value for key, value in vars(a).items() if key.endswith('_candidate'))
+ if a.version == '0.3.0-preview.151' and not candidate:
+  pin = lock['pipkinSeed']
+  base = asset(pin, cache, a.seed_archive)
+  component = pipkin_component(ROOT, a.go, cache/'pipkin-component', a.version, lock['pipkinVoice'],
+                               Path(os.environ.get('PIPKIN_SOURCE', ROOT.parent/'pipkin-studio')).resolve(), cache/'pipkin-sources')
+  return integrated_build(a, pin, base, cache, out, [component], integration=27)
  beacon_seeds = {'0.3.0-preview.148': 'beaconUpdateSeed', '0.3.0-preview.149': 'beaconAutonomousSeed',
                  '0.3.0-preview.150': 'beaconActionsSeed'}
  if a.version in beacon_seeds and not candidate:
