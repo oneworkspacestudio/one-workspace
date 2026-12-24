@@ -36,3 +36,12 @@
   checkout worked and the real Demucs setup produced both 8-second stems at
   44.1 kHz on CUDA from the authorized fixture. The 1.1.1 model app contract
   retains compatibility with Workspace Preview 151.
+- [Preview 152](https://github.com/oneworkspacestudio/one-workspace/releases/tag/v0.3.0-preview.152)
+  targets `f759576c6b2616e6beda39c2cfa3cae9f04a7778`. All 997 assets and the
+  published channel passed verification. The four Pipkin packages also passed
+  anonymous download and digest checks. Preview 151 accepted the 1.1.1 app-only
+  update in a signed-in Windows fixture, retained a saved voice and rolled
+  back cleanly. The runtime loader validates the installed native provisioner.
+- The second PC's Remote Desktop session expired before the 1.1.1 rollout.
+  Resume after the owner reconnects. In Workspace Updates, select only Pipkin
+  Voice Studio. Open its Settings and verify local Seed-VC setup on the P40.
