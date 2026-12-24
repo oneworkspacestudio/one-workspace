@@ -30,7 +30,8 @@ on the Workspace host. For automatic startup, put a shortcut named
 folder. Point it at the local API launcher configured to listen on
 `http://127.0.0.1:8001`. When you select **Generate**, Vuno starts the engine
 if the port is closed and waits for it to be ready. A cold start can take a
-few minutes. Vuno uses any already-running engine at that address.
+few minutes. Vuno uses any already-running engine at that address and displays
+startup progress when the engine reports it.
 
 Open **Engine** to check the connection, change the loopback origin or
 provide the engine's API key. Start the API yourself if you use a different
@@ -49,6 +50,13 @@ and the bridge translates Vuno's generation, status and WAV requests.
 The bundled launcher expects the Flash 0.4.0 CLI under `bin-0.4.0` and its
 inference environment under `.venv`. Its model, audio, cache and configuration
 directories are under the chosen runtime directory.
+
+The Flash launcher keeps the model workers loaded between tracks and restarts
+Flash after a process or model startup failure. It falls back to staged loading
+if resident startup fails. Vuno displays loading and recovery updates while a
+request waits for Flash. The runtime's `logs` directory contains the launcher
+and engine logs. Run `start-vuno-flash.ps1 -Stop` to stop the launcher and its
+workers for maintenance.
 
 Enter lyrics for vocals. Flash treats an empty lyrics field or an explicit
 **Instrumental** selection as an instrumental track.

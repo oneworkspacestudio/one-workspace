@@ -30,7 +30,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.5"
+	version       = "0.1.0-preview.6"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -105,7 +105,7 @@ type application struct {
 	freeze *sync.RWMutex
 }
 
-func (app application) generate(ctx context.Context, song generation) (track, error) {
+func (app application) generate(ctx context.Context, song generation, progress func(string)) (track, error) {
 	body, err := song.acePayload()
 	if err != nil {
 		return track{}, err
@@ -113,10 +113,13 @@ func (app application) generate(ctx context.Context, song generation) (track, er
 	settings := app.config()
 	engine, key := settings.Engine, settings.ACEKey
 	if engine == defaultEngine {
-		if err := ensureEngine(ctx, settings, launchLocalEngine); err != nil {
+		if err := ensureEngine(ctx, settings, launchLocalEngine, progress); err != nil {
 			return track{}, err
 		}
 	}
+	progress("Submitting the track to the engine.")
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+	defer cancel()
 	var start aceResponse[struct {
 		TaskID string `json:"task_id"`
 	}]
@@ -126,6 +129,7 @@ func (app application) generate(ctx context.Context, song generation) (track, er
 	if start.Code != 200 || start.Data.TaskID == "" {
 		return track{}, errors.New("ACE-Step did not return a job ID")
 	}
+	progress("Generating your track.")
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -277,8 +281,8 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 	handle := func(pattern string, fn http.HandlerFunc) { mux.HandleFunc(pattern, protect(fn)) }
 	handle("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		settings := app.config()
-		err := engineHealth(r.Context(), settings)
-		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil}, nil)
+		health, err := readEngineHealth(r.Context(), settings)
+		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil && health.Status == "ok", "message": health.Message}, nil)
 	})
 	handle("GET /api/library", func(w http.ResponseWriter, r *http.Request) {
 		items, err := app.library()

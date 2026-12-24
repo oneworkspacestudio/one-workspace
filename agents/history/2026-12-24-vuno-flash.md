@@ -22,3 +22,19 @@ The bridge subsequently returned HTTP 400 for description-only submissions.
 The adapter now translates Vuno's description-only request to a Flash
 instrumental. Explicit instrumentals and supplied vocal lyrics use the same
 mapping as before.
+
+A later cold start spent almost six minutes loading the language model.
+Vuno's five-minute window expired, and the bridge's separate ten-minute
+deadline ended the worker while it was still loading audio models. The
+bridge now serves loading and recovery status immediately. Vuno preview.6
+shows these updates and gives a reporting engine up to twenty minutes to
+become ready.
+
+The launcher now restarts the local Flash process with backoff and keeps
+the bridge running during recovery. The default Windows profile keeps
+model workers resident between requests. A resident startup failure retries
+with staged loading, which brings the audio workers up on demand. The
+startup check remains metadata-only. On the owner's Tesla P40, Flash loaded
+all three model components and reached ready in about four minutes and 43
+seconds. An isolated launcher fixture verified the recovery status, engine
+replacement, bridge continuity and explicit maintenance stop.

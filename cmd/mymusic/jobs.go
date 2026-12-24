@@ -15,6 +15,7 @@ type generationJob struct {
 	Done  bool   `json:"done"`
 	Track *track `json:"track,omitempty"`
 	Error string `json:"error,omitempty"`
+	Stage string `json:"stage,omitempty"`
 }
 
 func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
@@ -43,7 +44,7 @@ func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 			respond(w, job, nil)
 			return
 		}
-		job := generationJob{ID: rand.Text()}
+		job := generationJob{ID: rand.Text(), Stage: "Checking the generation engine."}
 		active = job.ID
 		jobs[job.ID] = job
 		order = append(order, job.ID)
@@ -53,9 +54,17 @@ func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 		}
 		mu.Unlock()
 		go func(job generationJob) {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+			ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
 			defer cancel()
-			item, err := app.generate(ctx, song)
+			item, err := app.generate(ctx, song, func(stage string) {
+				if job.Stage == stage {
+					return
+				}
+				job.Stage = stage
+				mu.Lock()
+				jobs[job.ID] = job
+				mu.Unlock()
+			})
 			job.Done = true
 			if err != nil {
 				job.Error = err.Error()

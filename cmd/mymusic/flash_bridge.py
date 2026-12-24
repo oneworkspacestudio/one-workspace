@@ -5,8 +5,8 @@ import json
 import logging
 import re
 import shutil
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
@@ -56,11 +56,35 @@ def session_path(session_id):
     return f"/api/sessions/{session_id}"
 
 
-def flash_json(origin, path, body=None):
+def flash_json(origin, path, body=None, timeout=20):
     data = json.dumps(body).encode() if body is not None else None
     request = Request(origin + path, data=data, headers={"Content-Type": "application/json"})
-    with urlopen(request, timeout=20) as response:
+    with urlopen(request, timeout=timeout) as response:
         return json.load(response)
+
+
+def flash_health(origin, engine_log):
+    try:
+        recovery = engine_log.with_name("flash-recovery.txt").read_text(encoding="utf-8")
+    except OSError:
+        recovery = ""
+    if recovery:
+        return {"status": "starting", "message": recovery}
+    try:
+        startup = flash_json(origin, "/api/startup", timeout=1.5)
+    except (URLError, TimeoutError, json.JSONDecodeError):
+        return {"status": "starting", "message": "Starting ACE Music Flash."}
+    if startup.get("readiness") == "ready":
+        return {"status": "ok"}
+    if startup.get("readiness") == "failed":
+        return {"status": "starting", "message": f"Flash reported a model startup failure. Restarting automatically. Engine log: {engine_log}"}
+    for model in reversed(startup.get("models", [])):
+        if model.get("status") == "loading":
+            name = model.get("name", "model").removesuffix(" (including optional drafter)").lower()
+            return {"status": "starting", "message": f"Loading the Flash {name}."}
+    if (startup.get("warmup") or {}).get("lm"):
+        return {"status": "starting", "message": "Checking the Flash language model."}
+    return {"status": "starting", "message": "Preparing the Flash language model."}
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
@@ -87,8 +111,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             if url.path == "/health":
-                info = self.flash("/api/info")
-                self.reply({"status": "ok" if info["readiness"] == "ready" else "starting"})
+                self.reply(flash_health(self.server.flash_origin, self.server.engine_log))
             elif url.path == "/v1/audio":
                 part = session_path(parse_qs(url.query).get("path", [None])[0])
                 with urlopen(self.server.flash_origin + part + "/wav", timeout=120) as response:
@@ -142,30 +165,19 @@ class BridgeHandler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(port, flash_port):
-    origin = f"http://127.0.0.1:{flash_port}"
-    deadline = time.monotonic() + 600
-    while time.monotonic() < deadline:
-        try:
-            readiness = flash_json(origin, "/api/info")["readiness"]
-            if readiness == "failed":
-                raise RuntimeError("Flash reported a startup failure. Check its server log.")
-            if readiness == "ready":
-                with ThreadingHTTPServer(("127.0.0.1", port), BridgeHandler) as server:
-                    server.flash_origin = origin
-                    logging.info("Vuno Flash bridge ready on 127.0.0.1:%s", port)
-                    server.serve_forever()
-                return
-        except (URLError, TimeoutError, KeyError, json.JSONDecodeError):
-            pass
-        time.sleep(2)
-    raise RuntimeError("The local Flash service did not become ready within ten minutes.")
+def serve(port, flash_port, engine_log):
+    with ThreadingHTTPServer(("127.0.0.1", port), BridgeHandler) as server:
+        server.flash_origin = f"http://127.0.0.1:{flash_port}"
+        server.engine_log = engine_log
+        logging.info("Vuno Flash bridge listening on 127.0.0.1:%s", port)
+        server.serve_forever()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8001)
     parser.add_argument("--flash-port", type=int, default=23766)
+    parser.add_argument("--engine-log", type=Path, default=Path(__file__).parent / "logs/flash-server-error.log")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    serve(args.port, args.flash_port)
+    serve(args.port, args.flash_port, args.engine_log)

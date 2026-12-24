@@ -7,48 +7,70 @@ import (
 	"time"
 )
 
-func engineHealth(ctx context.Context, settings engineSettings) error {
-	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
-	defer cancel()
-	var health aceResponse[struct{ Status string }]
-	if err := query(ctx, settings.Engine+"/health", settings.ACEKey, nil, &health); err != nil {
-		return err
-	}
-	if health.Data.Status != "ok" {
-		return errors.New("the health endpoint did not report readiness")
-	}
-	return nil
+type engineHealth struct {
+	Status  string `json:"status"`
+	Message string `json:"message"`
 }
 
-func ensureEngine(ctx context.Context, settings engineSettings, launch func() error) error {
-	err := engineHealth(ctx, settings)
-	if err == nil {
-		return nil
-	}
-	// A listening backend may be misconfigured. Starting another process on its
-	// port would hide the original error and could needlessly load the GPU.
-	if !engineConnectionRefused(err) {
-		return fmt.Errorf("ACE-Step connection check: %w", err)
-	}
-	if err := launch(); err != nil {
-		return fmt.Errorf("could not start ACE-Step: %w", err)
+func readEngineHealth(ctx context.Context, settings engineSettings) (engineHealth, error) {
+	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	defer cancel()
+	var health aceResponse[engineHealth]
+	err := query(ctx, settings.Engine+"/health", settings.ACEKey, nil, &health)
+	return health.Data, err
+}
+
+func ensureEngine(ctx context.Context, settings engineSettings, launch func() error, progress func(string)) error {
+	health, err := readEngineHealth(ctx, settings)
+	stage := "Waiting for the local engine launcher."
+	if err != nil {
+		if !engineConnectionRefused(err) {
+			return fmt.Errorf("ACE-Step connection check: %w", err)
+		}
+		if err := launch(); err != nil {
+			return fmt.Errorf("Could not start the local generation engine: %w", err)
+		}
+	} else if health.Status != "ok" && health.Status != "starting" && health.Status != "failed" {
+		return errors.New("The local generation engine responded without reporting its readiness.")
 	}
 
-	startup, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
+	started := time.Now()
+	deadline := started.Add(5 * time.Minute)
+	lastResponse := started
+	observedStartup := false
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
-		select {
-		case <-startup.Done():
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			return errors.New("ACE-Step did not become ready within 5 minutes. Check the ACE-Step for Vuno launcher and its log, then try again.")
-		case <-ticker.C:
-			if engineHealth(startup, settings) == nil {
+		if err == nil {
+			lastResponse = time.Now()
+			switch health.Status {
+			case "ok":
 				return nil
+			case "failed":
+				if health.Message != "" {
+					return errors.New(health.Message)
+				}
+				return errors.New("The local generation engine reported a startup failure.")
+			case "starting":
+				observedStartup = true
+				deadline = started.Add(20 * time.Minute)
+				if health.Message != "" {
+					stage = health.Message
+				}
 			}
+		} else if observedStartup && time.Since(lastResponse) > 30*time.Second {
+			return fmt.Errorf("The local engine stopped responding during startup. Last update: %s", stage)
+		}
+		progress(stage)
+		if time.Now().After(deadline) {
+			return fmt.Errorf("The local engine at %s did not become ready after %s. Last update: %s Check the ACE-Step for Vuno launcher log.",
+				settings.Engine, deadline.Sub(started).Round(time.Minute), stage)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			health, err = readEngineHealth(ctx, settings)
 		}
 	}
 }

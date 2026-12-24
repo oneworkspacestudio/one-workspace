@@ -1,5 +1,7 @@
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest import TestCase, main
 from urllib.error import HTTPError
@@ -20,8 +22,8 @@ class FakeFlash(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/api/info":
-            self.send(b'{"readiness":"ready"}')
+        if self.path == "/api/startup":
+            self.send(json.dumps(self.server.startup).encode())
         elif self.path == f"/api/sessions/{SONG_ID}":
             self.send(json.dumps({"status": self.server.song_status}).encode())
         elif self.path == f"/api/sessions/{SONG_ID}/wav":
@@ -51,8 +53,12 @@ class FlashBridgeTest(TestCase):
 
     def setUp(self):
         self.flash = self.server(FakeFlash)
+        self.flash.startup = {"readiness": "ready"}
         self.bridge = self.server(BridgeHandler)
         self.bridge.flash_origin = f"http://127.0.0.1:{self.flash.server_port}"
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.bridge.engine_log = Path(temp.name) / "flash-server-error.log"
         self.origin = f"http://127.0.0.1:{self.bridge.server_port}"
 
     def request(self, route, body=None):
@@ -77,6 +83,18 @@ class FlashBridgeTest(TestCase):
         with urlopen(self.origin + route, timeout=3) as response:
             self.assertEqual(response.headers["Content-Type"], "audio/wav")
             self.assertEqual(response.read(), b"fixture WAV bytes")
+
+    def test_health_reports_loading_and_recovery(self):
+        self.flash.startup = {"readiness": "warming", "models": [
+            {"name": "Language model (including optional drafter)", "status": "loading"},
+        ]}
+        self.assertEqual(self.request("/health"), {"status": "starting", "message": "Loading the Flash language model."})
+        recovery = self.bridge.engine_log.with_name("flash-recovery.txt")
+        recovery.write_text("Restarting Flash automatically.", encoding="utf-8")
+        self.assertEqual(self.request("/health"), {"status": "starting", "message": "Restarting Flash automatically."})
+        recovery.write_text("", encoding="utf-8")
+        self.flash.startup = {"readiness": "ready"}
+        self.assertEqual(self.request("/health"), {"status": "ok"})
 
     def test_vocals_preserve_supplied_lyrics(self):
         self.request("/release_task", {"prompt": "Vocal request", "lyrics": "[Verse]\nSupplied text", "vocal_language": "en"})

@@ -134,7 +134,8 @@ byId("quick").onsubmit = event => {
 };
 byId("engine").onclick = () => action(byId("engine"), notice, async () => {
   const settings = await api("settings");
-  byId("connection").textContent = "ACE-Step " + (settings.ready ? "reachable" : "unavailable") + " at " + settings.engine + " · DeepSeek " + (settings.assistant ? "configured" : "off");
+  const engineStatus = settings.message || (settings.ready ? "Generation engine is ready." : "Generation engine is unavailable.");
+  byId("connection").textContent = engineStatus + " " + settings.engine + " · DeepSeek " + (settings.assistant ? "configured" : "off");
   byId("engineSettings").reset();
   byId("engineSettings").elements.Engine.value = settings.engine;
   byId("engineStatus").textContent = "";
@@ -202,9 +203,10 @@ form.onsubmit = event => {
   data.Describe = !data.Lyrics.trim();
   const status = byId("generationStatus");
   action(event.submitter, status, async () => {
-    status.textContent = "Connecting to ACE-Step and generating your song. A cold start can take a few minutes.";
+    status.textContent = "Checking the generation engine.";
     let job = await post("generate", data);
     while (!job.done) {
+      if (job.stage && status.textContent !== job.stage) status.textContent = job.stage;
       await pause(1500);
       job = await api("generate/" + job.id);
     }
