@@ -42,6 +42,24 @@
   anonymous download and digest checks. Preview 151 accepted the 1.1.1 app-only
   update in a signed-in Windows fixture, retained a saved voice and rolled
   back cleanly. The runtime loader validates the installed native provisioner.
-- The second PC's Remote Desktop session expired before the 1.1.1 rollout.
-  Resume after the owner reconnects. In Workspace Updates, select only Pipkin
-  Voice Studio. Open its Settings and verify local Seed-VC setup on the P40.
+- The second PC installed only the four Voice Studio 1.1.1 packages under
+  Workspace Preview 151. The updater passed app startup checks. Its deployed
+  compatibility manifest and the signed-in Studio page confirmed the target.
+- The first Seed-VC install was interrupted while downloading PyTorch. On
+  restart, uv 0.12.15's generated Python 3.10 minor-version junction blocked
+  the app host's reparse-point check. Recovered the generated Python cache
+  outside the protected engine directory and restored the interpreter in a
+  regular exact-version directory. The existing uv virtual environment's
+  Windows launcher also needs the original path embedded in its executable.
+  A regular copy at that original path repaired it. A Windows fixture
+  reproduced both behaviors and confirmed a new 3.10 environment used the
+  regular exact-version interpreter without creating another junction.
+  Workspace's junction protection remains enabled. The fresh managed setup
+  in the published 1.1.1 package can still create this junction.
+- Seed-VC V1 Base completed on the second workstation. The native log
+  confirmed Python 3.10.21, Torch and TorchAudio 2.5.1 with CUDA 12.4 and the
+  full fixed set of Seed-VC model files. Voice Studio Settings showed the
+  engine as installed and ready on the Tesla P40 workstation. Demucs also
+  completed, and Singing conversion opened with both engine setup notices
+  cleared. These checks confirm installation. Recording conversion and
+  listening quality on the target remain unverified.
