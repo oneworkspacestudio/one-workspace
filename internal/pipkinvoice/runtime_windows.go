@@ -59,7 +59,7 @@ func prepareRuntime(archive, root string) (string, error) {
 
 func checkRuntime(root string) error {
 	for _, relative := range []string{
-		"python/python.exe", "studio/Install.ps1", "studio/frontend/dist/index.html", "studio/voice_studio/workspace.py",
+		"python/python.exe", "studio/frontend/dist/index.html", "studio/voice_studio/workspace.py", "studio/voice_studio/provision.py",
 	} {
 		item, err := os.Lstat(filepath.Join(root, filepath.FromSlash(relative)))
 		if err != nil || !item.Mode().IsRegular() {
