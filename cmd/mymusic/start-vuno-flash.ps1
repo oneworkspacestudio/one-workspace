@@ -5,6 +5,7 @@ $root = $PSScriptRoot
 $ace = Join-Path $root 'bin-0.4.0\acemusic.exe'
 $python = Join-Path $root '.venv\Scripts\python.exe'
 $bridge = Join-Path $root 'flash_bridge.py'
+$worker = Join-Path $root '.venv\Lib\site-packages\acemusic\engine.py'
 $logs = Join-Path $root $(if ($Acceptance) { 'acceptance\logs' } else { 'logs' })
 $flashPort = if ($Acceptance) { 23767 } else { 23766 }
 $bridgePort = if ($Acceptance) { 23768 } else { 8001 }
@@ -24,8 +25,11 @@ try {
     if (!$owned) { exit 0 }
     if (Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $bridgePort -State Listen -ErrorAction SilentlyContinue) { exit 0 }
     New-Item -Path $logs -ItemType Directory -Force | Out-Null
-    foreach ($name in @($ace, $python, $bridge)) {
+    foreach ($name in @($ace, $python, $bridge, $worker)) {
         if (!(Test-Path -LiteralPath $name -PathType Leaf)) { throw "Missing Flash runtime file: $name" }
+    }
+    if (![IO.File]::ReadAllText($worker).Contains('Flash plan-only warmup did not produce metadata')) {
+        throw 'Run prepare_flash_runtime.py for this Flash runtime before starting the launcher.'
     }
     foreach ($name in @('lm\model.safetensors', 'dit\weights.safetensors', 'decoder\weights.safetensors')) {
         if (!(Test-Path -LiteralPath (Join-Path $root "models\$name") -PathType Leaf)) { throw "Missing Flash weight: $name" }

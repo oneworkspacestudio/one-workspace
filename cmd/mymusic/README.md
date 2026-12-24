@@ -38,9 +38,11 @@ loopback origin.
 
 ## Connect ACE Music V1 Flash
 
-Flash uses a separate local service. With a compatible Python environment,
-install the Flash runtime and checkpoints under one directory, copy
-`flash_bridge.py` and `start-vuno-flash.ps1` there, then point the owner's
+Flash uses a separate local service. Install Flash 0.4.0, its Python environment,
+and the Flash checkpoints under one directory, then copy
+`flash_bridge.py`, `prepare_flash_runtime.py` and `start-vuno-flash.ps1` there.
+Run `prepare_flash_runtime.py` with that environment's Python to set up
+the metadata-only startup check. Point the owner's
 **ACE-Step for Vuno** shortcut at `start-vuno-flash.ps1`. Keep the default
 Vuno loopback address. The launcher starts Flash on another loopback port
 and the bridge translates Vuno's generation, status and WAV requests.
