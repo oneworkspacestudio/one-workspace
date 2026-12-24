@@ -8,9 +8,9 @@ the original Android Pipkin Studio project.
 
 Use **Workspace → Apps** to open **Pipkin Voice Studio** as the owner. The app is
 served through your existing Workspace sign-in at `/pipkin/`. Go to **Settings**
-to install the model or vocal separator you need. The Windows package supplies
-FFmpeg and FFprobe. Initial model setup downloads verified Git and uv tools, the
-upstream Python dependencies and the model weights. The RTX 3060 or
+to install the model or vocal separator you need. Initial model setup downloads
+verified Git, uv, FFmpeg and FFprobe tools, the upstream Python dependencies and
+the model weights. The RTX 3060 or
 another compatible NVIDIA GPU is recommended for regular use.
 
 1. Open **Singing conversion** or **Speech conversion** and add the source.

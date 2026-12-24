@@ -4,15 +4,16 @@
   optional Windows app at `/pipkin/` with owner-only MyAccounts access, managed
   package selection, backups, logo and app picker. Installer integration 27
   prevents previous controllers from applying the new package layout directly.
-- The managed worker uses Pipkin source `3078172668f495f5cfb882f70c06a9779bd8fd84`.
+- The managed worker uses Pipkin source `269692ccb5dd046b8c4885b15051ad4bcbd4b794`.
   Its loopback bridge requires a per-process token. The manager strips browser
   credentials before forwarding requests. Studio jobs, recordings and reference
   voices stay under Private/pipkin. Replaceable weights and model environments
-  are in Private/runtime/pipkin/engines and do not need to ride app-only backups.
-- The runtime ZIP packages pinned Python dependencies and FFmpeg. The first
-  all-inclusive ZIP put the installer payload over Go's two billion byte limit.
-  Verified Git and uv bootstrapping now runs only when the owner requests model
-  setup. The model adapters and Android handoff are shared with standalone Pipkin.
+  use Private/runtime/pipkin/engines and stay out of app-only backups.
+- The runtime ZIP packages pinned Python dependencies. The all-inclusive
+  archive exceeded Go's embed limit. A second build linked but Windows rejected
+  its executable image. Verified Git, uv and FFmpeg downloads now run when the
+  owner requests model setup. The engine adapters and Android handoff are shared
+  with standalone Pipkin.
 - The workstation's Remote Desktop session was connected by the owner. The
   second PC has Workspace installed under I:/Workspace. Its existing updater
   opened normally for a read-only update inventory check.

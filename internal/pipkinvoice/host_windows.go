@@ -135,9 +135,7 @@ func (app *studio) Run(parent context.Context) error {
 		"PYTHONDONTWRITEBYTECODE=1",
 		"UV_PYTHON_INSTALL_DIR=" + filepath.Join(app.engines, "python"),
 		"TEMP=" + app.data, "TMP=" + app.data,
-		"PATH=" + strings.Join([]string{
-			filepath.Join(runtime, "tools", "ffmpeg", "bin"), os.Getenv("PATH"),
-		}, ";"),
+		"PATH=" + os.Getenv("PATH"),
 	}
 	for _, name := range []string{"USERPROFILE", "LOCALAPPDATA", "APPDATA", "ProgramFiles", "ProgramData", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS"} {
 		if value, ok := os.LookupEnv(name); ok {

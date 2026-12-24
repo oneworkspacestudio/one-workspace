@@ -47,7 +47,7 @@ def unpack_zip(archive, target):
 def runtime(output, cache, source, pin):
     cache.mkdir(parents=True, exist_ok=True)
     dependencies = {name: download(pin["runtime"][name], cache / file) for name, file in (
-        ("python", "python.tar.gz"), ("uv", "uv.zip"), ("git", "git.zip"), ("ffmpeg", "ffmpeg.zip"),
+        ("python", "python.tar.gz"), ("uv", "uv.zip"),
     )}
     with tempfile.TemporaryDirectory(prefix="pipkin-workspace-") as work:
         work = Path(work)
@@ -55,14 +55,8 @@ def runtime(output, cache, source, pin):
         stage.mkdir()
         with tarfile.open(dependencies["python"]) as archive:
             archive.extractall(stage, filter="data")
-        tools = stage / "tools"
-        tools.mkdir()
         build_tools = work / "build-tools"
         unpack_zip(dependencies["uv"], build_tools)
-        with zipfile.ZipFile(dependencies["ffmpeg"]) as archive:
-            folder = next(name.split("/", 1)[0] for name in archive.namelist() if name.endswith("/bin/ffmpeg.exe"))
-        unpack_zip(dependencies["ffmpeg"], work / "ffmpeg")
-        (work / "ffmpeg" / folder).rename(tools / "ffmpeg")
 
         archive = work / "studio.zip"
         subprocess.run(["git", "-c", f"safe.directory={source.as_posix()}", "-C", str(source),
