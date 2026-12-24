@@ -202,7 +202,7 @@ form.onsubmit = event => {
   data.Describe = !data.Lyrics.trim();
   const status = byId("generationStatus");
   action(event.submitter, status, async () => {
-    status.textContent = "ACE-Step is generating your song. Keep Vuno open.";
+    status.textContent = "Connecting to ACE-Step and generating your song. A cold start can take a few minutes.";
     let job = await post("generate", data);
     while (!job.done) {
       await pause(1500);

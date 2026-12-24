@@ -322,6 +322,12 @@
     "asset": "workspace-bundle.zip",
     "sha256": "6c9925ffddc74e51e06dcd3f242c7be44fc066bd3888296f3d842ceefdc1688e"
   },
+  "vunoStartupSeed": {
+    "repository": "oneworkspacestudio/one-workspace",
+    "tag": "v0.3.0-preview.150",
+    "asset": "workspace-bundle.zip",
+    "sha256": "2fbfee38010f80d10f17fda99fa854fa1d2f0e39e43959927088dc2cef2471ff"
+  },
   "beaconSeed": {"repository": "oneworkspacestudio/one-workspace", "tag": "v0.3.0-preview.146", "asset": "workspace-bundle.zip", "sha256": "561a35abcd5f9ad5579b01457ea77e7877926db0e08abaca5c2e42a18325cef0"},
   "beaconUpdateSeed": {"repository": "oneworkspacestudio/one-workspace", "tag": "v0.3.0-preview.147", "asset": "workspace-bundle.zip", "sha256": "933c1c72a6338bfece9a742f26a41bb1ae15d0cb8b7310340b3788ee640e58b0"},
   "beaconAutonomousSeed": {"repository": "oneworkspacestudio/one-workspace", "tag": "v0.3.0-preview.148", "asset": "workspace-bundle.zip", "sha256": "c95239cfbb0d0cc0b839ba8c0d36a8dda58af4b7fd5c5e27b924500fa4c650c1"},

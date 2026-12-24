@@ -114,6 +114,11 @@ def main():
  cache=Path(a.cache).resolve();out=Path(a.out).resolve();cache.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
  lock=json.loads((ROOT/'organization-components.lock.json').read_text(encoding='utf-8-sig'))
  candidate = any(value for key, value in vars(a).items() if key.endswith('_candidate'))
+ if a.version == '0.3.0-preview.151' and not candidate:
+  pin = lock['vunoStartupSeed']
+  base = asset(pin, cache, a.seed_archive)
+  vuno = mymusic_component(ROOT, a.go, cache/'mymusic', a.version)
+  return integrated_build(a, pin, base, cache, out, [vuno], integration=26)
  beacon_seeds = {'0.3.0-preview.148': 'beaconUpdateSeed', '0.3.0-preview.149': 'beaconAutonomousSeed',
                  '0.3.0-preview.150': 'beaconActionsSeed'}
  if a.version in beacon_seeds and not candidate:

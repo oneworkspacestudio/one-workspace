@@ -30,7 +30,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.4"
+	version       = "0.1.0-preview.5"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -112,6 +112,11 @@ func (app application) generate(ctx context.Context, song generation) (track, er
 	}
 	settings := app.config()
 	engine, key := settings.Engine, settings.ACEKey
+	if engine == defaultEngine {
+		if err := ensureEngine(ctx, settings, launchLocalEngine); err != nil {
+			return track{}, err
+		}
+	}
 	var start aceResponse[struct {
 		TaskID string `json:"task_id"`
 	}]
@@ -272,11 +277,8 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 	handle := func(pattern string, fn http.HandlerFunc) { mux.HandleFunc(pattern, protect(fn)) }
 	handle("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		settings := app.config()
-		ctx, cancel := context.WithTimeout(r.Context(), 2500*time.Millisecond)
-		defer cancel()
-		var health aceResponse[struct{ Status string }]
-		err := query(ctx, settings.Engine+"/health", settings.ACEKey, nil, &health)
-		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil && health.Data.Status == "ok"}, nil)
+		err := engineHealth(r.Context(), settings)
+		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil}, nil)
 	})
 	handle("GET /api/library", func(w http.ResponseWriter, r *http.Request) {
 		items, err := app.library()

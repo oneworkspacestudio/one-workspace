@@ -24,11 +24,17 @@ the first two verses as a separate generation and compare the results.
 
 ## Connect a generation engine
 
-Run a local [ACE-Step 1.5 API server](https://github.com/ace-step/ACE-Step-1.5/blob/v0.1.8/docs/en/INSTALL.md)
-on the Workspace host. Vuno includes the client. The GPU runtime and
-weights are a separate installation. Use a loopback HTTP listener such as
-http://127.0.0.1:8001. Open **Engine** to check the connection, change the
-loopback origin or provide the engine's API key.
+Install the [ACE-Step 1.5 API server](https://github.com/ace-step/ACE-Step-1.5/blob/v0.1.8/docs/en/INSTALL.md)
+on the Workspace host. For automatic startup, put a shortcut named
+**ACE-Step for Vuno** in the Workspace owner's Windows Start menu Programs
+folder. Point it at the local API launcher configured to listen on
+`http://127.0.0.1:8001`. When you select **Generate**, Vuno starts the engine
+if the port is closed and waits for it to be ready. A cold start can take a
+few minutes. Vuno uses any already-running engine at that address.
+
+Open **Engine** to check the connection, change the loopback origin or
+provide the engine's API key. Start the API yourself if you use a different
+loopback origin.
 
 To enable **Draft lyrics** and **Refine brief**, save a DeepSeek API key in
 **Engine**. These actions send the music brief to DeepSeek. ACE-Step generates
