@@ -70,6 +70,10 @@ standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import
 creates a private copy and leaves the original in place. You can download
 tracks or export a mix to your Workspace Files folder.
 
+**Generate** opens the Library and adds the new track immediately. Its cover
+shows progress while the server works. Select Play when the track is ready.
+You can close the tab and reopen the Library to check the same track.
+
 Use **Studio** to place tracks, set levels, preview the mix, and export a stereo
 WAV. Export before closing the page because arrangement edits are held in the
 current session. Workspace backups include the managed audio library and engine

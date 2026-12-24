@@ -87,13 +87,14 @@
   </section>
   <section id="library" class="page library" hidden>
     <header class="heading">
-      <h1>Library</h1>
+      <h1 id="libraryTitle" tabindex="-1">Library</h1>
       <label class="upload button">＋ Import audio<input type="file" id="import" accept=".wav,.mp3,.ogg,.flac,.m4a"></label>
     </header>
     <div class="library-tools">
       <label class="search"><span aria-hidden="true">⌕</span><span class="sr-only">Search tracks</span><input type="search" id="search" placeholder="Search tracks"></label>
       <label><span class="sr-only">Sort tracks</span><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">Title A–Z</option></select></label>
     </div>
+    <p id="libraryAnnouncement" class="sr-only" role="status"></p>
     <div id="tracks" class="track-list"></div>
   </section>
   <section id="studio" class="page studio" hidden>

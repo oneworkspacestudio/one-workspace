@@ -4,6 +4,10 @@ const form = byId("compose");
 const notice = byId("notice");
 const player = byId("player");
 let tracks = [];
+let libraryItems = [];
+let libraryRevision = 0;
+let submitting = false;
+const watchedJobs = new Set();
 let playingID;
 let clips = [];
 let context;
@@ -26,6 +30,8 @@ function lock(message, reconnect) {
   buffers.clear();
   clips = [];
   tracks = [];
+  libraryItems = [];
+  libraryRevision++;
   for (const id of ["work","transport","tabs","engine"]) byId(id).hidden = true;
   byId("entryMessage").textContent = message;
   byId("connect").hidden = !reconnect;
@@ -97,7 +103,7 @@ async function api(path, body) {
     throw new Error("Your MyAccounts session changed.");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed");
+  if (!response.ok) throw Object.assign(new Error(data.error || "Request failed"), {status: response.status});
   return data;
 }
 function post(path, data) {
@@ -193,8 +199,9 @@ function updateDuration() {
 for (const name of ["AutoDuration", "Lyrics", "BPM", "Seconds", "Instrumental"]) {
   form.elements[name].addEventListener("input", updateDuration);
 }
-form.onsubmit = event => {
+form.onsubmit = async event => {
   event.preventDefault();
+  if (byId("generate").disabled) return;
   const data = Object.fromEntries(new FormData(form));
   data.Seconds = Number(form.elements.Seconds.value);
   data.BPM = Number(data.BPM);
@@ -202,20 +209,25 @@ form.onsubmit = event => {
   data.Instrumental = data.Instrumental === "on";
   data.Describe = !data.Lyrics.trim();
   const status = byId("generationStatus");
-  action(event.submitter, status, async () => {
-    status.textContent = "Checking the generation engine.";
-    let job = await post("generate", data);
-    while (!job.done) {
-      if (job.stage && status.textContent !== job.stage) status.textContent = job.stage;
-      await pause(1500);
-      job = await api("generate/" + job.id);
-    }
-    if (job.error) throw new Error(job.error);
-    const track = job.track;
-    await refresh();
-    status.textContent = track.title + " is in your library.";
-    play(track);
-  });
+  status.textContent = "Submitting your track…";
+  submitting = true;
+  updateGenerateButton();
+  try {
+    const job = await post("generate", data);
+    status.textContent = "";
+    byId("search").value = "";
+    byId("sort").value = "new";
+    updateLibraryItem(jobItem(job));
+    location.hash = "library";
+    navigate();
+    byId("libraryTitle").focus();
+    byId("libraryAnnouncement").textContent = job.track.title + " was added to the library.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    submitting = false;
+    updateGenerateButton();
+  }
 };
 for (const [id,mode,field] of [["lyrics","lyrics","Lyrics"],["refine","prompt","Prompt"]]) {
   byId(id).onclick = () => action(byId(id), byId("generationStatus"), async () => {
@@ -293,22 +305,34 @@ function renderTracks(id, items, emptyMessage) {
   for (const track of items) {
     const row = node("div",null,"item");
     const details = node("div",null,"item-info");
-    details.append(node("strong",track.title),node("small",track.format.toUpperCase()+" · "+new Date(track.created).toLocaleDateString()));
-    const playButton = node("button","▶","cover");
-    playButton.setAttribute("aria-label","Play "+track.title);
-    playButton.style.setProperty("--hue", [...track.id].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360);
-    playButton.onclick = () => play(track);
+    details.append(node("strong",track.title));
+    const pending = track.stage || track.error;
+    const cover = node(pending ? "div" : "button", pending ? null : "▶", "cover");
+    cover.style.setProperty("--hue", [...track.id].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360);
+    row.append(cover, details);
+    if (pending) {
+      cover.setAttribute("aria-hidden", "true");
+      cover.append(node("span", track.error ? "!" : null, track.error ? "cover-error" : "cover-progress"));
+      if (track.error) details.append(node("small","Generation failed","item-error"));
+      details.append(node("small",pending,"item-status"));
+      list.append(row);
+      continue;
+    }
+    details.append(node("small",track.format.toUpperCase()+" · "+new Date(track.created).toLocaleDateString()));
+    cover.type = "button";
+    cover.setAttribute("aria-label","Play "+track.title);
+    cover.onclick = () => play(track);
     const download = node("a","Download","download");
     download.href = audioURL(track);
     download.download = track.title + "." + track.format;
-    row.append(playButton,details,download);
+    row.append(download);
     list.append(row);
   }
 }
 
 function renderLibrary() {
   const query = byId("search").value.toLowerCase().trim();
-  const visible = tracks.filter(track => track.title.toLowerCase().includes(query));
+  const visible = libraryItems.filter(track => track.title.toLowerCase().includes(query));
   const order = byId("sort").value;
   if (order === "old") visible.reverse();
   if (order === "title") visible.sort((a,b) => a.title.localeCompare(b.title));
@@ -317,10 +341,68 @@ function renderLibrary() {
 byId("search").oninput = renderLibrary;
 byId("sort").onchange = renderLibrary;
 async function refresh() {
-  tracks = (await api("library")).sort((a,b) => Date.parse(b.created) - Date.parse(a.created));
+  const revision = ++libraryRevision;
+  const items = await api("library?includeJobs=1");
+  if (revision !== libraryRevision) return;
+  libraryItems = items;
+  renderCollection();
+}
+
+function jobItem(job) {
+  return {...job.track, stage: job.stage, error: job.error};
+}
+
+function updateGenerateButton() {
+  byId("generate").disabled = submitting || libraryItems.some(item => item.stage);
+}
+
+function updateLibraryItem(item) {
+  libraryRevision++;
+  libraryItems = [...libraryItems.filter(current => current.id !== item.id), item];
+  renderCollection();
+}
+
+async function watchJob(id) {
+  if (watchedJobs.has(id)) return;
+  watchedJobs.add(id);
+  try {
+    while (!byId("work").hidden && libraryItems.some(item => item.id === id && item.stage)) {
+      await pause(1500);
+      const current = libraryItems.find(item => item.id === id && item.stage);
+      if (!current || byId("work").hidden) return;
+      try {
+        const job = await api("generate/" + id);
+        if (job.done || job.stage !== current.stage) updateLibraryItem(jobItem(job));
+        if (job.done) {
+          byId("libraryAnnouncement").textContent = job.track.title + (job.error ? " failed to generate." : " is ready to play.");
+          return;
+        }
+      } catch (error) {
+        if (error.status === 404) {
+          // A server restart may have saved the track before dropping its job state.
+          try {
+            await refresh();
+          } catch {
+            continue;
+          }
+          if (!libraryItems.some(item => item.id === id) && !byId("work").hidden) {
+            updateLibraryItem({...current, stage: "", error: "Generation was interrupted before the track was saved."});
+          }
+          return;
+        }
+      }
+    }
+  } finally {
+    watchedJobs.delete(id);
+  }
+}
+
+function renderCollection() {
+  libraryItems.sort((a,b) => Date.parse(b.created) - Date.parse(a.created));
+  tracks = libraryItems.filter(item => !item.stage && !item.error);
   renderLibrary();
-  renderTracks("homeTracks", tracks.slice(0,3), "Your imported and generated tracks will appear here.");
-  renderTracks("createTracks", tracks.slice(0,8), "Songs you generate will appear here. You can also import audio from Library.");
+  renderTracks("homeTracks", libraryItems.slice(0,3), "Your imported and generated tracks will appear here.");
+  renderTracks("createTracks", libraryItems.slice(0,8), "Songs you generate will appear here. You can also import audio from Library.");
   for (const id of ["toggle", "previous", "next"]) byId(id).disabled = !tracks.length;
   const picker = byId("source");
   const previous = picker.value;
@@ -331,6 +413,8 @@ async function refresh() {
   }));
   if (tracks.some(track => track.id === previous)) picker.value = previous;
   byId("add").disabled = !tracks.length;
+  updateGenerateButton();
+  for (const item of libraryItems) if (item.stage) void watchJob(item.id);
 }
 byId("import").onchange = () => action(byId("import"),notice,async () => {
   const input = byId("import");
