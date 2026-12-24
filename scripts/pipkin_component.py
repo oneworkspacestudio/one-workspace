@@ -75,7 +75,7 @@ def runtime(output, cache, source, pin):
         studio = stage / "studio"
         shutil.copytree(editor / "voice_studio", studio / "voice_studio")
         shutil.copytree(editor / "frontend" / "dist", studio / "frontend" / "dist")
-        for asset in [editor / "Install.ps1", *editor.glob("requirements*.txt")]:
+        for asset in editor.glob("requirements*.txt"):
             shutil.copy2(asset, studio)
         (stage / "provenance.json").write_text(json.dumps(pin, indent=2) + "\n", encoding="utf-8")
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
@@ -102,7 +102,7 @@ def pipkin_component(root, go, output, suite_version, pin, source, cache):
     manifest.write_text(json.dumps({"schema": 1, "id": "pipkin", "version": version,
                                     "route": "/pipkin", "health": "/healthz", "oidc": True,
                                     "workspaceInstallerIntegration": 27,
-                                    "minimumWorkspaceVersion": suite_version,
+                                    "minimumWorkspaceVersion": "0.3.0-preview.151",
                                     "sourceRevision": pin["revision"]}, indent=2) + "\n", encoding="utf-8")
     return {
         "app": {

@@ -10,8 +10,9 @@ Use **Workspace → Apps** to open **Pipkin Voice Studio** as the owner. The app
 served through your existing Workspace sign-in at `/pipkin/`. Go to **Settings**
 to install the model or vocal separator you need. Initial model setup downloads
 verified Git, uv, FFmpeg and FFprobe tools, the upstream Python dependencies and
-the model weights. The RTX 3060 or
-another compatible NVIDIA GPU is recommended for regular use.
+the model weights. Managed setup runs the native tools directly on workstations
+where PowerShell script execution is disabled. A compatible NVIDIA GPU is
+recommended for regular use.
 
 1. Open **Singing conversion** or **Speech conversion** and add the source.
 2. Select a reference or saved RVC model. Enable vocal isolation for a recording

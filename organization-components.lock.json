@@ -5,9 +5,15 @@
     "asset": "workspace-bundle.zip",
     "sha256": "2fbfee38010f80d10f17fda99fa854fa1d2f0e39e43959927088dc2cef2471ff"
   },
+  "pipkinNativeSetupSeed": {
+    "repository": "oneworkspacestudio/one-workspace",
+    "tag": "v0.3.0-preview.151",
+    "asset": "workspace-bundle.zip",
+    "sha256": "7b95ca3a2bac28dce9f78da4a8a78d077b7869e43fd45e32801ad329f3d3d1e4"
+  },
   "pipkinVoice": {
     "repository": "fahimc/pipkin-studio",
-    "revision": "269692ccb5dd046b8c4885b15051ad4bcbd4b794",
+    "revision": "9aebbce1aa2f5c3af0cfd4352dc8fb620f0dc50c",
     "runtime": {
       "python": {
         "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-x86_64-pc-windows-msvc-install_only.tar.gz",
