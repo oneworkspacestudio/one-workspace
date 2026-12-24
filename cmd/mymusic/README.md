@@ -50,8 +50,8 @@ The bundled launcher expects the Flash 0.4.0 CLI under `bin-0.4.0` and its
 inference environment under `.venv`. Its model, audio, cache and configuration
 directories are under the chosen runtime directory.
 
-Enter lyrics for vocals or choose **Instrumental**. Flash takes vocal lyrics
-as input. A description on its own is enough for an instrumental track.
+Enter lyrics for vocals. Flash treats an empty lyrics field or an explicit
+**Instrumental** selection as an instrumental track.
 
 To enable **Draft lyrics** and **Refine brief**, save a DeepSeek API key in
 **Engine**. These actions send the music brief to DeepSeek. ACE-Step generates

@@ -17,3 +17,8 @@ inference. Production cold startup through the owner shortcut loaded all three
 components and the bridge reported ready on Vuno's default loopback port.
 The installed Vuno executable reported its default Flash connection ready
 in an isolated check. The Vuno Go tests and the bridge protocol tests passed.
+
+The bridge subsequently returned HTTP 400 for description-only submissions.
+The adapter now translates Vuno's description-only request to a Flash
+instrumental. Explicit instrumentals and supplied vocal lyrics use the same
+mapping as before.

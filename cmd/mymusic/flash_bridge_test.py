@@ -83,12 +83,24 @@ class FlashBridgeTest(TestCase):
         self.assertEqual(self.flash.inputs["lyrics"], "[Verse]\nSupplied text")
         self.assertEqual(self.flash.inputs["language"], "en")
 
-    def test_flash_requires_lyrics_for_automatic_vocals(self):
+    def test_description_only_submits_an_instrumental(self):
+        for lyrics in ("", " \n "):
+            with self.subTest(lyrics=lyrics):
+                started = self.request("/release_task", {
+                    "prompt": "A short musical brief", "sample_query": "A short musical brief",
+                    "lyrics": lyrics, "vocal_language": "en", "thinking": True, "audio_duration": 30,
+                })
+                self.assertEqual(started["task_id"], SONG_ID)
+                self.assertEqual(self.flash.inputs, {
+                    "caption": "A short musical brief", "lyrics": "", "duration": 30, "abc": False,
+                })
+
+    def test_missing_description_is_rejected(self):
         with self.assertRaises(HTTPError) as caught:
-            self.request("/release_task", {"prompt": "Vocal request", "sample_query": "Vocal request"})
+            self.request("/release_task", {"prompt": " ", "lyrics": ""})
         with caught.exception as response:
             self.assertEqual(response.code, 400)
-            self.assertIn("Flash needs lyrics", json.load(response)["error"])
+            self.assertIn("A description", json.load(response)["error"])
         self.assertFalse(hasattr(self.flash, "inputs"))
 
 

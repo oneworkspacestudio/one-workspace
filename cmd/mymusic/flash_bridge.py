@@ -25,12 +25,13 @@ def flash_inputs(body):
     lyrics = body.get("lyrics", "")
     if not isinstance(caption, str) or not caption.strip() or not isinstance(lyrics, str):
         raise ClientError("A description and valid lyrics are required.")
-    if body.get("sample_query") and not lyrics.strip():
-        raise ClientError("Flash needs lyrics for vocals. Add lyrics or choose Instrumental in Vuno.")
+    stripped_lyrics = lyrics.strip()
+    if not stripped_lyrics or stripped_lyrics.lower() == "[instrumental]":
+        lyrics = ""
 
     inputs = {
         "caption": caption,
-        "lyrics": "" if lyrics.strip().lower() == "[instrumental]" else lyrics,
+        "lyrics": lyrics,
         "duration": body.get("audio_duration", 30),
         "abc": False,
     }
