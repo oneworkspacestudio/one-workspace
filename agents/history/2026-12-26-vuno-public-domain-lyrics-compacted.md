@@ -41,10 +41,23 @@ DuckDuckGo search URL, or a title lookup. An unmatched title uses DuckDuckGo's
 non-JavaScript HTML search. The app shows up to five result links and only
 fetches lyric text through the existing pinned-edition verifier. An unavailable
 search returns a link to the query. Direct URLs never become arbitrary server
-fetch targets. External result links open with an isolated browser context.
+fetch targets. External result links open without an opener or referrer.
 
 The ordinary DeepSeek drafting prompts and request path are unchanged.
 Go regression tests check the exact ordinary lyric messages, request count,
 verified URL routing, and search results that contain unrelated links. The
 mobile browser check exercised a real verified URL import and live DuckDuckGo
 results and confirmed that search results preserve existing lyrics.
+
+Standalone preview.12 was installed while idle and verified through the
+authenticated Cloudflare route. The existing library, engine, and DeepSeek
+settings were retained. Managed fresh setup, verified URL import, upgrade
+from preview.155, retention, and rollback passed.
+
+Workspace `v0.3.0-preview.156` published 998 verified assets from `e93e62d`.
+Public channel commit `f9d8b44` propagated and the normal Workspace updater
+offered Vuno preview.12. Anonymous Vuno binaries matched the installed
+executable with SHA-256
+`635b8a9839a368d7d5b119e96c241e9d7e95f46685c3142efde52c811ec7acb1`.
+The signed Android companion preview.27 matched SHA-256
+`7eb1bf7090fe02a71f00eef88bc915c6f7b19fa83b0ae5511c12c35baa817ceb`.
