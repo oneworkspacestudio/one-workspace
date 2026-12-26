@@ -20,3 +20,11 @@ Workspace preview.153 seeds from the verified preview.152 bundle with the
 existing integration 27 and Vuno package ownership. The Flash runtime and
 model remain separately installed. The updated bridge scripts are maintained
 with `cmd/mymusic` and the guide describes the required installation.
+
+Vuno preview.9 enables protected Engine settings in the standalone app. A
+single DeepSeek request can fill the brief and lyrics fields from an idea.
+The two existing draft actions still work separately. Keys use the same
+protected settings mechanism as managed Vuno and are never returned to the
+browser. Standalone writes require the app's own origin. Tests covered
+protected storage, restart, removal, and a combined draft with a mocked
+DeepSeek response.

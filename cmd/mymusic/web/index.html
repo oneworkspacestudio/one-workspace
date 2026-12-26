@@ -49,7 +49,10 @@
         <div class="editor-body">
           <div class="field-card">
             <label>Music brief<textarea name="Prompt" rows="4" maxlength="4000" required placeholder="Genre, mood, instruments, or a scene to score"></textarea></label>
-            <button type="button" id="refine" class="small">Refine brief</button>
+            <div class="options">
+              <button type="button" id="draft" class="small">Draft brief &amp; lyrics</button>
+              <button type="button" id="refine" class="small">Refine brief</button>
+            </div>
           </div>
           <details class="field-card" id="custom">
             <summary>Lyrics</summary>
@@ -132,8 +135,8 @@
 <dialog id="settings">
   <h2>Generation engine</h2>
   <p id="connection"></p>
-  <p>Connect to an ACE-Step 1.5 API server on the Workspace host.</p>
-  <form id="engineSettings" hidden>
+  <p>Connect to the local music engine and configure DeepSeek for drafting.</p>
+  <form id="engineSettings">
     <label>Engine URL<input name="Engine" type="url" required></label>
     <label>ACE-Step API key<input name="ACEKey" type="password" autocomplete="off" placeholder="Leave blank to keep saved key"></label>
     <label class="inline"><input name="clearACE" type="checkbox"> Remove saved ACE-Step key</label>

@@ -30,7 +30,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.8"
+	version       = "0.1.0-preview.9"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -267,28 +267,62 @@ func (app application) library() ([]track, error) {
 	return items, nil
 }
 
-func assist(ctx context.Context, prompt, mode, key string) (string, error) {
+type assistantDraft struct {
+	Text   string `json:"text,omitempty"`
+	Brief  string `json:"brief,omitempty"`
+	Lyrics string `json:"lyrics,omitempty"`
+}
+
+func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, error) {
 	if key == "" {
-		return "", errors.New("configure DeepSeek in Engine before using the assistant")
+		return assistantDraft{}, errors.New("save a DeepSeek API key in Engine settings first")
 	}
-	instruction := "Write original song lyrics, with section tags such as [Verse] and [Chorus]. Return only the lyrics."
-	if mode == "prompt" {
-		instruction = "Rewrite the brief as one concise music generation prompt specifying genre, instrumentation and production. Return only the prompt."
+	const lyricsInstruction = "Write original song lyrics, with section tags such as [Verse 1] and [Chorus]. Follow the requested language and structure."
+	const briefInstruction = "Write one concise music generation brief specifying genre, mood, instrumentation and production."
+	var instruction string
+	payload := map[string]any{"model": "deepseek-flash", "max_tokens": 1800, "thinking": map[string]string{"type": "disabled"}}
+	switch mode {
+	case "", "lyrics":
+		instruction = lyricsInstruction + " Return only the lyrics."
+	case "prompt":
+		instruction = briefInstruction + " Return only the brief."
+	case "both":
+		instruction = briefInstruction + " " + lyricsInstruction + ` Return a JSON object with exactly two string fields, for example {"brief":"warm bass and light percussion","lyrics":"[Verse 1]\nFirst line"}.`
+		payload["max_tokens"] = 2600
+		payload["response_format"] = map[string]string{"type": "json_object"}
+	default:
+		return assistantDraft{}, errors.New("choose a valid DeepSeek draft action")
 	}
+	payload["messages"] = []map[string]string{{"role": "system", "content": instruction}, {"role": "user", "content": prompt}}
 	var result struct {
-		Choices []struct{ Message struct{ Content string } }
+		Choices []struct {
+			Message      struct{ Content string }
+			FinishReason string `json:"finish_reason"`
+		}
 	}
-	err := query(ctx, "https://api.deepseek.com/chat/completions", key, map[string]any{
-		"model": "deepseek-flash", "max_tokens": 1800, "thinking": map[string]string{"type": "disabled"},
-		"messages": []map[string]string{{"role": "system", "content": instruction}, {"role": "user", "content": prompt}},
-	}, &result)
-	if err != nil {
-		return "", err
+	if err := query(ctx, "https://api.deepseek.com/chat/completions", key, payload, &result); err != nil {
+		return assistantDraft{}, fmt.Errorf("DeepSeek: %w", err)
 	}
 	if len(result.Choices) == 0 || strings.TrimSpace(result.Choices[0].Message.Content) == "" {
-		return "", errors.New("DeepSeek returned no text")
+		return assistantDraft{}, errors.New("DeepSeek returned an empty draft")
 	}
-	return result.Choices[0].Message.Content, nil
+	choice := result.Choices[0]
+	if choice.FinishReason == "length" {
+		return assistantDraft{}, errors.New("DeepSeek's draft was cut short. Try a shorter brief or fewer sections.")
+	}
+	text := strings.TrimSpace(choice.Message.Content)
+	if mode != "both" {
+		return assistantDraft{Text: text}, nil
+	}
+	var draft assistantDraft
+	if err := json.Unmarshal([]byte(text), &draft); err != nil {
+		return assistantDraft{}, errors.New("DeepSeek returned an unreadable draft")
+	}
+	draft.Brief, draft.Lyrics, draft.Text = strings.TrimSpace(draft.Brief), strings.TrimSpace(draft.Lyrics), ""
+	if draft.Brief == "" || draft.Lyrics == "" {
+		return assistantDraft{}, errors.New("DeepSeek did not return both the brief and the lyrics")
+	}
+	return draft, nil
 }
 
 func respond(w http.ResponseWriter, value any, err error) {
@@ -360,7 +394,7 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 			return
 		}
 		result, err := assist(r.Context(), input.Prompt, input.Mode, app.config().DeepSeekKey)
-		respond(w, map[string]string{"text": result}, err)
+		respond(w, result, err)
 	})
 }
 
@@ -401,12 +435,9 @@ func main() {
 		}
 		return
 	}
-	settings := engineSettings{Engine: os.Getenv("MYMUSIC_ACE_URL"), ACEKey: os.Getenv("ACESTEP_API_KEY"), DeepSeekKey: os.Getenv("DEEPSEEK_API_KEY")}
-	if settings.Engine == "" {
-		settings.Engine = defaultEngine
-	}
-	if !validEngine(settings.Engine) {
-		log.Fatal("MYMUSIC_ACE_URL must be a loopback HTTP origin")
+	defaults := engineSettings{Engine: os.Getenv("MYMUSIC_ACE_URL"), ACEKey: os.Getenv("ACESTEP_API_KEY"), DeepSeekKey: os.Getenv("DEEPSEEK_API_KEY")}
+	if defaults.Engine == "" {
+		defaults.Engine = defaultEngine
 	}
 	config, err := os.UserConfigDir()
 	if err != nil {
@@ -419,6 +450,10 @@ func main() {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		log.Fatal(err)
 	}
+	settings, err := openEngineSettings(filepath.Join(dir, "engine-settings"), defaults)
+	if err != nil {
+		log.Fatal(err)
+	}
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		log.Fatal(err)
@@ -426,9 +461,12 @@ func main() {
 	host := listener.Addr().String()
 	origin := "http://" + host
 	prefix := "/" + rand.Text()
-	mux := http.StripPrefix(prefix, application{dir: dir, config: func() engineSettings { return settings }}.routes())
+	routes := application{dir: dir, config: settings.snapshot}.routes()
+	routes.HandleFunc("PUT /api/settings", settings.handler(nil))
+	mux := http.StripPrefix(prefix, routes)
 	server := http.Server{ReadHeaderTimeout: 10 * time.Second, MaxHeaderBytes: 16384, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != host || !strings.HasPrefix(r.URL.Path, prefix+"/") || (r.Method == "POST" && r.Header.Get("Origin") != origin) {
+		readOnly := r.Method == "GET" || r.Method == "HEAD"
+		if r.Host != host || !strings.HasPrefix(r.URL.Path, prefix+"/") || (!readOnly && r.Header.Get("Origin") != origin) {
 			http.NotFound(w, r)
 			return
 		}

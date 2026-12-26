@@ -62,7 +62,6 @@ async function boot() {
       lock("Only the Workspace owner can open Vuno.", false);
       return;
     }
-    byId("engineSettings").hidden = false;
     const checkSession = async () => {
       if (!session) return;
       if (Date.now() >= Date.parse(session.expires)) {
@@ -161,6 +160,7 @@ byId("engineSettings").onsubmit = event => {
   if (settings.DeepSeekKey.value || settings.clearDeepSeek.checked) data.DeepSeekKey = settings.clearDeepSeek.checked ? "" : settings.DeepSeekKey.value;
   action(event.submitter, byId("engineStatus"), async () => {
     await api("settings", {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    byId("engineSettings").reset();
     byId("settings").close();
     notice.textContent = "Engine settings saved.";
   });
@@ -235,18 +235,35 @@ form.onsubmit = async event => {
     updateGenerateButton();
   }
 };
-for (const [id,mode,field] of [["lyrics","lyrics","Lyrics"],["refine","prompt","Prompt"]]) {
-  byId(id).onclick = () => action(byId(id), byId("generationStatus"), async () => {
-    byId("generationStatus").textContent = "Waiting for DeepSeek…";
-    const result = await post("assist", {Prompt:form.elements.Prompt.value, Mode:mode});
-    form.elements[field].value = result.text;
-      if (mode === "lyrics") {
+const draftActions = [["draft", "both"], ["lyrics", "lyrics"], ["refine", "prompt"]];
+for (const [id, mode] of draftActions) {
+  byId(id).onclick = async () => {
+    const status = byId("generationStatus");
+    const fields = form.elements;
+    const idea = fields.Prompt.value.trim();
+    if (!idea) {
+      status.textContent = "Enter an idea in Music brief first.";
+      fields.Prompt.focus();
+      return;
+    }
+    for (const [button] of draftActions) byId(button).disabled = true;
+    try {
+      status.textContent = "Waiting for DeepSeek…";
+      const result = await post("assist", {Prompt: idea, Mode: mode});
+      if (mode !== "lyrics") fields.Prompt.value = mode === "both" ? result.brief : result.text;
+      if (mode !== "prompt") {
+        fields.Lyrics.value = mode === "both" ? result.lyrics : result.text;
         byId("custom").open = true;
         updateDuration();
       }
-    form.elements[field].focus();
-    byId("generationStatus").textContent = "Draft ready.";
-  });
+      fields[mode === "lyrics" ? "Lyrics" : "Prompt"].focus();
+      status.textContent = "Draft ready.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      for (const [button] of draftActions) byId(button).disabled = false;
+    }
+  };
 }
 const audioURL = track => "audio/" + track.id + "." + track.format;
 function play(track) {

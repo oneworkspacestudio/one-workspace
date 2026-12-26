@@ -61,9 +61,11 @@ workers for maintenance.
 Enter lyrics for vocals. Flash treats an empty lyrics field or an explicit
 **Instrumental** selection as an instrumental track.
 
-To enable **Draft lyrics** and **Refine brief**, save a DeepSeek API key in
-**Engine**. These actions send the music brief to DeepSeek. ACE-Step generates
-the audio locally. Keys are stored in the app's protected settings.
+Save a DeepSeek API key in **Engine settings**. Enter an idea in **Music brief**
+and choose **Draft brief & lyrics** to fill both fields from one request. Use
+**Refine brief** or **Draft lyrics** to work on just one field. These actions send
+the idea to DeepSeek. The music engine generates audio locally. Keys are stored
+in Vuno's protected settings.
 
 Use **Library** to import audio from an earlier standalone installation. The
 standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import
@@ -86,5 +88,6 @@ may require entering them again.
 
 Double-click **Vuno.exe** to open a separate loopback-local app window. Its
 library stays separate from the managed Workspace instance. Keep the companion
-console open while you work. Set **MYMUSIC_ACE_URL**, **ACESTEP_API_KEY**, or
-**DEEPSEEK_API_KEY** before launch to configure the standalone instance.
+console open while you work. Use **Engine settings** to configure the standalone
+instance. **MYMUSIC_ACE_URL**, **ACESTEP_API_KEY**, and **DEEPSEEK_API_KEY** can
+supply defaults before the first settings save.
