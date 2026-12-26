@@ -17,3 +17,19 @@ Go tests passed for routing, catalog misses, provenance and formatting
 fallbacks. A live smoke test verified all 12 pinned texts, and a standalone
 390px browser test exercised real Wikisource lookup, a catalog miss, lyrics
 retention and the ordinary draft action. DeepSeek formatting was mocked.
+
+The standalone installation uses the same preview.11 executable as the
+public release. It retained both saved tracks and the running engine. The
+authenticated Cloudflare URL served the new app and the expected catalog
+miss for an unsupported title. The managed install verified a fresh login
+and live lookup, upgrade from preview.154, retained identity and library,
+the Workspace app picker, and rollback.
+
+Workspace `v0.3.0-preview.155` published 998 verified assets from `7a8527b`.
+Channel commit `b14e4b7` propagated to the anonymous raw endpoint. The
+standard Workspace updater offered Vuno preview.11 to the preview.154
+fixture. Anonymous downloads matched the staged SHA-256 values for
+`Vuno.exe` and `workspace-package-mymusic.bin`
+(`0c36047a9a2b6a2ce8c62bf0d6c18d63dad375e887a17a8a5c931b9347fcc4e7`)
+and the signed Android preview.26 APK
+(`e2344a5bed0250058f9bfc0cb341d5c7c3e2c0ce70325535298013df6a7d70da`).
