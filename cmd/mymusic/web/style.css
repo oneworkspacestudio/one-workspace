@@ -99,6 +99,8 @@ main, .entry { margin: 12px 12px calc(var(--transport) + 20px) var(--rail); }
 details[open] summary { margin-top: 0; margin-bottom: 10px; }
 summary { cursor: pointer; font-weight: 650; }
 .options > label { flex: 1; }
+.lyrics-actions { flex-wrap: wrap; }
+.lyrics-actions > label { flex: 0 0 auto; }
 .create-footer { display: grid; gap: 7px; }
 .create-footer p:empty, #notice:empty { display: none; }
 .create-footer .primary { min-height: 46px; }

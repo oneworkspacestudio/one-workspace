@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/oneworkspacestudio/one-workspace/internal/platform"
 )
@@ -30,7 +31,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.9"
+	version       = "0.1.0-preview.10"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -290,6 +291,9 @@ func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, erro
 		instruction = briefInstruction + " " + lyricsInstruction + ` Return a JSON object with exactly two string fields, for example {"brief":"warm bass and light percussion","lyrics":"[Verse 1]\nFirst line"}.`
 		payload["max_tokens"] = 2600
 		payload["response_format"] = map[string]string{"type": "json_object"}
+	case "format":
+		instruction = formatLyricsInstruction
+		payload["max_tokens"] = 12500
 	default:
 		return assistantDraft{}, errors.New("choose a valid DeepSeek draft action")
 	}
@@ -311,6 +315,9 @@ func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, erro
 		return assistantDraft{}, errors.New("DeepSeek's draft was cut short. Try a shorter brief or fewer sections.")
 	}
 	text := strings.TrimSpace(choice.Message.Content)
+	if mode == "format" && (utf8.RuneCountInString(text) > 12000 || !keepsLyricWords(prompt, text)) {
+		return assistantDraft{}, errors.New("DeepSeek returned changed words or exceeded the 12,000-character limit")
+	}
 	if mode != "both" {
 		return assistantDraft{Text: text}, nil
 	}
@@ -388,12 +395,23 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 	})
 	app.generationRoutes(handle)
 	handle("POST /api/assist", func(w http.ResponseWriter, r *http.Request) {
-		var input struct{ Prompt, Mode string }
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 24<<10)).Decode(&input); err != nil || strings.TrimSpace(input.Prompt) == "" {
+		var input struct{ Prompt, Lyrics, Mode string }
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 80<<10)).Decode(&input); err != nil {
+			respond(w, nil, errors.New("invalid DeepSeek request"))
+			return
+		}
+		text := strings.TrimSpace(input.Prompt)
+		if input.Mode == "format" {
+			text = strings.TrimSpace(input.Lyrics)
+			if utf8.RuneCountInString(text) > 12000 || len(lyricWords(text)) == 0 {
+				respond(w, nil, errors.New("paste or import lyrics up to 12,000 characters"))
+				return
+			}
+		} else if text == "" || utf8.RuneCountInString(text) > 4000 {
 			respond(w, nil, errors.New("enter a music brief first"))
 			return
 		}
-		result, err := assist(r.Context(), input.Prompt, input.Mode, app.config().DeepSeekKey)
+		result, err := assist(r.Context(), text, input.Mode, app.config().DeepSeekKey)
 		respond(w, result, err)
 	})
 }

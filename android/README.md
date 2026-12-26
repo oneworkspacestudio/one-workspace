@@ -37,7 +37,7 @@ The saved launcher remains available offline; connecting or signing in for the
 first time needs access to the selected servers.
 
 The separate Chat address and Servers editor require Android preview 3 or newer.
-[Download Android preview 24](https://github.com/oneworkspacestudio/one-workspace/releases/download/v0.3.0-preview.153/OneWorkspace-Android-0.1.0-preview.24.apk).
+[Download Android preview 25](https://github.com/oneworkspacestudio/one-workspace/releases/download/v0.3.0-preview.154/OneWorkspace-Android-0.1.0-preview.25.apk).
 
 [AI Fieldnotes](../docs/AI_FIELDNOTES.md) has a separate offline Android reader for imported reading packs.
 

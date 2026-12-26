@@ -58,7 +58,11 @@
             <summary>Lyrics</summary>
             <label><span class="sr-only">Lyrics</span><textarea name="Lyrics" rows="7" maxlength="12000" placeholder="[Verse]&#10;&#10;[Chorus]"></textarea></label>
             <p class="field-note">Put tags such as [Verse 1] and [Chorus] on their own lines. Vuno sends lyrics in the order you write them.</p>
-            <button type="button" id="lyrics" class="small">Draft lyrics</button>
+            <div class="options lyrics-actions">
+              <label class="upload button small">Import lyrics<input type="file" id="importLyrics" accept=".txt,text/plain"></label>
+              <button type="button" id="formatLyrics" class="small">Format lyrics</button>
+              <button type="button" id="lyrics" class="small">Draft lyrics</button>
+            </div>
           </details>
           <div class="field-card">
             <label>Title<input name="Title" maxlength="120" placeholder="Untitled"></label>
@@ -142,7 +146,7 @@
     <label class="inline"><input name="clearACE" type="checkbox"> Remove saved ACE-Step key</label>
     <label>DeepSeek API key<input name="DeepSeekKey" type="password" autocomplete="off" placeholder="Leave blank to keep saved key"></label>
     <label class="inline"><input name="clearDeepSeek" type="checkbox"> Remove saved DeepSeek key</label>
-    <p>Draft and refine requests send the brief to DeepSeek.</p>
+    <p>Drafting and formatting send the brief or lyrics to DeepSeek.</p>
     <p id="engineStatus" role="status"></p>
     <button class="primary">Save engine settings</button>
   </form>

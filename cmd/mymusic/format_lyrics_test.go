@@ -1,0 +1,63 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestFormatLyricsAppliesOnlyFormatting(t *testing.T) {
+	const original = "a lantern lights the path we wait beneath the trees"
+	const formatted = "[Verse 1]\nA lantern lights the path.\nWe wait beneath the trees."
+	old := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = old })
+	calls := 0
+	next := formatted
+	http.DefaultTransport = assistTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		var input struct{ Messages []map[string]string }
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			t.Fatal(err)
+		}
+		if len(input.Messages) != 2 || input.Messages[1]["content"] != original {
+			t.Fatalf("format request did not use the supplied lyrics: %+v", input)
+		}
+		body, err := json.Marshal(map[string]any{"choices": []map[string]any{{"message": map[string]string{"content": next}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(body)))}, nil
+	})
+	app := application{dir: t.TempDir(), config: func() engineSettings {
+		return engineSettings{DeepSeekKey: "fixture-key"}
+	}}
+	routes := app.routes()
+	format := func(body string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		routes.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/assist", strings.NewReader(body)))
+		return w
+	}
+	if result := format(`{"Mode":"format","Prompt":"A title without supplied lyrics"}`); result.Code != 400 || calls != 0 {
+		t.Fatalf("format accepted a title without lyrics: %d, requests=%d", result.Code, calls)
+	}
+	body := `{"Mode":"format","Lyrics":"` + original + `"}`
+	result := format(body)
+	var draft assistantDraft
+	if err := json.Unmarshal(result.Body.Bytes(), &draft); err != nil || result.Code != 200 || draft.Text != formatted {
+		t.Fatalf("valid formatting returned %d: %s", result.Code, result.Body)
+	}
+	for _, rewrite := range []string{
+		"[Verse 1]\nA lantern lights the path.\nWe sing beneath the trees.",
+		"[Verse 1]\nWe wait beneath the trees.\nA lantern lights the path.",
+		"[Verse 1]\nA lantern lights the path.",
+		"[Verse 1]\nA lantern lights the path.\nWe wait beneath the trees.\n[Added line]",
+	} {
+		next = rewrite
+		if result := format(body); result.Code != 400 {
+			t.Fatalf("format accepted revised lyrics: %d %s", result.Code, result.Body)
+		}
+	}
+}

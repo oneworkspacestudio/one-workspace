@@ -67,6 +67,10 @@ and choose **Draft brief & lyrics** to fill both fields from one request. Use
 the idea to DeepSeek. The music engine generates audio locally. Keys are stored
 in Vuno's protected settings.
 
+Paste lyrics into **Lyrics** or select **Import lyrics** to open a local text
+file. **Format lyrics** asks DeepSeek for line breaks, punctuation and section
+labels. Vuno applies the result when the words still match in order.
+
 Use **Library** to import audio from an earlier standalone installation. The
 standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import
 creates a private copy and leaves the original in place. You can download

@@ -1,5 +1,11 @@
 # One Workspace release status
 
+## Preview 154 with Vuno lyric formatting
+
+Paste lyrics or import a text file in Vuno. With a configured DeepSeek key,
+**Format lyrics** adds line breaks and section labels. Vuno applies the result
+after checking the words match the supplied lyrics in order.
+
 ## Preview 153 with Vuno live playback
 
 Vuno adds new songs to the Library as soon as generation starts. With the

@@ -235,29 +235,58 @@ form.onsubmit = async event => {
     updateGenerateButton();
   }
 };
-const draftActions = [["draft", "both"], ["lyrics", "lyrics"], ["refine", "prompt"]];
+byId("importLyrics").onchange = async event => {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  if (!file) return;
+  const status = byId("generationStatus");
+  try {
+    const field = form.elements.Lyrics;
+    if (file.size > field.maxLength * 4 + 3) throw new Error("Choose a text file with up to 12,000 characters.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const encoding = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" :
+      bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "utf-8";
+    const text = new TextDecoder(encoding, {fatal:true}).decode(bytes).trim();
+    if (!text || text.includes("\0") || text.length > field.maxLength) {
+      throw new Error("Choose a text file with up to 12,000 characters.");
+    }
+    field.value = text;
+    updateDuration();
+    field.focus();
+    status.textContent = "Lyrics imported.";
+  } catch (error) {
+    status.textContent = error instanceof TypeError ? "Choose a UTF-8 or UTF-16 text file." : error.message;
+  } finally {
+    input.value = "";
+  }
+};
+
+const draftActions = [["draft", "both"], ["lyrics", "lyrics"], ["refine", "prompt"], ["formatLyrics", "format"]];
 for (const [id, mode] of draftActions) {
   byId(id).onclick = async () => {
     const status = byId("generationStatus");
     const fields = form.elements;
-    const idea = fields.Prompt.value.trim();
-    if (!idea) {
-      status.textContent = "Enter an idea in Music brief first.";
-      fields.Prompt.focus();
+    const formatting = mode === "format";
+    const input = formatting ? fields.Lyrics : fields.Prompt;
+    const draftText = input.value.trim();
+    if (!draftText) {
+      status.textContent = formatting ? "Paste or import lyrics first." : "Enter an idea in Music brief first.";
+      input.focus();
       return;
     }
     for (const [button] of draftActions) byId(button).disabled = true;
     try {
       status.textContent = "Waiting for DeepSeek…";
-      const result = await post("assist", {Prompt: idea, Mode: mode});
-      if (mode !== "lyrics") fields.Prompt.value = mode === "both" ? result.brief : result.text;
+      const result = await post("assist", {[formatting ? "Lyrics" : "Prompt"]: draftText, Mode: mode});
+      if (formatting && input.value.trim() !== draftText) throw new Error("The lyrics changed while formatting. Format the new text again.");
+      if (mode === "both" || mode === "prompt") fields.Prompt.value = mode === "both" ? result.brief : result.text;
       if (mode !== "prompt") {
         fields.Lyrics.value = mode === "both" ? result.lyrics : result.text;
         byId("custom").open = true;
         updateDuration();
       }
-      fields[mode === "lyrics" ? "Lyrics" : "Prompt"].focus();
-      status.textContent = "Draft ready.";
+      fields[mode === "lyrics" || formatting ? "Lyrics" : "Prompt"].focus();
+      status.textContent = formatting ? "Lyrics formatted." : "Draft ready.";
     } catch (error) {
       status.textContent = error.message;
     } finally {
