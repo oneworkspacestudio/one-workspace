@@ -75,9 +75,12 @@ To find lyrics from a historical edition, type **Get lyrics for Three Blind Mice
 in **Music brief** and select **Draft brief & lyrics** or **Draft lyrics**. Vuno
 loads the words into **Lyrics** and leaves the brief ready for your arrangement.
 The built-in Wikisource catalog also includes **Twinkle, Twinkle, Little Star**,
-**Mary Had a Little Lamb**, **Yankee Doodle** and other nursery songs. Vuno
-reports when a title is outside this catalog. If you have a DeepSeek key,
-Vuno formats the retrieved text automatically and keeps the original words.
+**Mary Had a Little Lamb**, **Yankee Doodle** and other nursery songs.
+For other titles Vuno searches DuckDuckGo and shows the links when it cannot
+import a verified edition. You can also paste a verified Wikisource page or a
+DuckDuckGo search URL into **Music brief** and use the same draft actions.
+If you have a DeepSeek key, Vuno formats imported text while preserving the
+original words. Prompts for original lyrics use the existing draft flow.
 
 Use **Library** to import audio from an earlier standalone installation. The
 standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import

@@ -280,6 +280,21 @@ for (const [id, mode] of draftActions) {
       status.textContent = formatting ? "Formatting lyrics…" : "Working on your request…";
       const result = await post("assist", {[formatting ? "Lyrics" : "Prompt"]: draftText, Mode: mode});
       if (formatting && input.value.trim() !== draftText) throw new Error("The lyrics changed while formatting. Format the new text again.");
+      if (result.links?.length) {
+        if (input.value.trim() !== draftText) throw new Error("The brief changed while searching. Run the lookup again to see results.");
+        status.textContent = result.note;
+        for (const match of result.links) {
+          const link = document.createElement("a");
+          link.href = match.url;
+          if (!["https:", "http:"].includes(link.protocol)) continue;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.className = "lyrics-result";
+          link.textContent = match.title;
+          status.append(link);
+        }
+        return;
+      }
       const lookup = Boolean(result.source);
       if (lookup) {
         if (input.value.trim() !== draftText || fields.Lyrics.value !== startingLyrics) {

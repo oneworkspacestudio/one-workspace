@@ -17,26 +17,26 @@ import (
 )
 
 type lyricEdition struct {
-	title, alias, book string
-	revision           int
-	digest             string
+	title, alias, book, page string
+	revision                 int
+	digest                   string
 }
 
 // Each entry identifies an original public-domain edition. The digest pins the
 // transcribed verses too, since the site can independently edit scanned-page transclusions.
 var publicLyricEditions = []lyricEdition{
-	{"Twinkle, Twinkle, Little Star", "The Star", "Rhymes for the Nursery (1806)", 6414338, "244c6f42522ea5b201dbe5c2a147af6ec48a22faa10f0f80cde07dcb5131a490"},
-	{"Mary Had a Little Lamb", "Mary's Lamb", "Poems for our Children (1830)", 14281338, "ddbff287f8a33e7538b016870aa133fb7018a4befba36a6a015fd625b8396487"},
-	{"Three Blind Mice", "", "A Book of Nursery Songs and Rhymes (1895)", 14270104, "aa86f17ce1a86348006b8539c785bdc0c888d5c3e89db14633f345827129914a"},
-	{"Little Miss Muffet", "Miss Muffet", "A Book of Nursery Songs and Rhymes (1895)", 14285069, "ff3daa7b85eb438f06f0af18cfebdbee80990edb40a03246e4e7283b9d9bcced"},
-	{"Old King Cole", "", "A Book of Nursery Songs and Rhymes (1895)", 14270064, "44a5c3df62338a16f2e66627716e220aaa43b8c001826f768b6a9ca6810b4efd"},
-	{"Simple Simon", "", "A Book of Nursery Songs and Rhymes (1895)", 14270098, "451b5fb9ca32197abafdca2319ddc63cc9ed9b3ccbd4e491faddbeb19452b2b4"},
-	{"Jack and Jill", "Jack and Jill Went Up the Hill", "A Book of Nursery Songs and Rhymes (1895)", 14270468, "95c296d43e6c0a9e6fef4bd601db25de55a24b3bb1240ee307ff19b11dd84f18"},
-	{"Humpty Dumpty", "", "A Book of Nursery Songs and Rhymes (1895)", 14286843, "feaf13906e091dc43e40ad6b490d0903ea243e630d8eb31a0e9f947f02a5d7fa"},
-	{"Yankee Doodle", "Yanky Doodle", "A Book of Nursery Songs and Rhymes (1895)", 14286997, "0cf9b55477609b1b41775ec30dd1f903f432d59797223770b8be2f12cbfce7f2"},
-	{"Little Jack Horner", "", "A Book of Nursery Songs and Rhymes (1895)", 14269913, "99faf28a1dd8dfa427506fa4be4576364367162b57a73fc3e7e8c90289e5879f"},
-	{"Peter Piper", "", "A Book of Nursery Songs and Rhymes (1895)", 14292556, "a404bdb390dd8349e04b2503982b380bfad610f5ffe60f64cd6d22fb22589d66"},
-	{"Solomon Grundy", "", "A Book of Nursery Songs and Rhymes (1895)", 14292522, "96e281f59cd82ec29bc101e3f410a47a84bad4dea5082e23384e190a6b77950c"},
+	{"Twinkle, Twinkle, Little Star", "The Star", "Rhymes for the Nursery (1806)", "Rhymes for the Nursery/The Star", 6414338, "244c6f42522ea5b201dbe5c2a147af6ec48a22faa10f0f80cde07dcb5131a490"},
+	{"Mary Had a Little Lamb", "Mary's Lamb", "Poems for our Children (1830)", "Poems for our Children/Mary's Lamb", 14281338, "ddbff287f8a33e7538b016870aa133fb7018a4befba36a6a015fd625b8396487"},
+	{"Three Blind Mice", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Three blind mice! see, how they run!", 14270104, "aa86f17ce1a86348006b8539c785bdc0c888d5c3e89db14633f345827129914a"},
+	{"Little Miss Muffet", "Miss Muffet", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Little Miss Muffet", 14285069, "ff3daa7b85eb438f06f0af18cfebdbee80990edb40a03246e4e7283b9d9bcced"},
+	{"Old King Cole", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Old King Cole", 14270064, "44a5c3df62338a16f2e66627716e220aaa43b8c001826f768b6a9ca6810b4efd"},
+	{"Simple Simon", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Simple Simon met a pieman", 14270098, "451b5fb9ca32197abafdca2319ddc63cc9ed9b3ccbd4e491faddbeb19452b2b4"},
+	{"Jack and Jill", "Jack and Jill Went Up the Hill", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Jack and Jill went up the hill", 14270468, "95c296d43e6c0a9e6fef4bd601db25de55a24b3bb1240ee307ff19b11dd84f18"},
+	{"Humpty Dumpty", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Humpty-dumpty sat on a wall", 14286843, "feaf13906e091dc43e40ad6b490d0903ea243e630d8eb31a0e9f947f02a5d7fa"},
+	{"Yankee Doodle", "Yanky Doodle", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Yanky Doodle came to town", 14286997, "0cf9b55477609b1b41775ec30dd1f903f432d59797223770b8be2f12cbfce7f2"},
+	{"Little Jack Horner", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Little Jack Horner", 14269913, "99faf28a1dd8dfa427506fa4be4576364367162b57a73fc3e7e8c90289e5879f"},
+	{"Peter Piper", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Peter Piper picked a peck of pickled pepper", 14292556, "a404bdb390dd8349e04b2503982b380bfad610f5ffe60f64cd6d22fb22589d66"},
+	{"Solomon Grundy", "", "A Book of Nursery Songs and Rhymes (1895)", "A Book of Nursery Songs and Rhymes/Solomon Grundy, born on a Monday", 14292522, "96e281f59cd82ec29bc101e3f410a47a84bad4dea5082e23384e190a6b77950c"},
 }
 
 var lookupLyricsRequest = regexp.MustCompile(`(?i)^(?:(?:please\s+|(?:can|could|would) you\s+))*(?:(?:get|find|fetch|pull|look up|show)(?: me)?\s+)?(?:the\s+)?lyrics(?:\s+(?:for|to|of|from)(?:\s+(.+))?)?$`)
@@ -44,6 +44,9 @@ var lookupTitlePrefix = regexp.MustCompile(`(?i)^(?:the )?song\s+(?:(?:called|na
 var lookupTitleSuffix = regexp.MustCompile(`(?i)\s+(?:song|please)$`)
 
 func lyricsLookupTitle(prompt string) (string, bool) {
+	if isLyricsWebURL(prompt) {
+		return prompt, true
+	}
 	prompt = strings.TrimRight(strings.TrimSpace(prompt), ".?!")
 	match := lookupLyricsRequest.FindStringSubmatch(prompt)
 	if match == nil {
@@ -62,17 +65,14 @@ func lyricTitleKey(title string) string {
 	}), " ")
 }
 
-func lookupPublicLyrics(ctx context.Context, title, key string) (assistantDraft, error) {
+func verifiedLyricTitle(title string) (lyricEdition, bool) {
 	titleKey := lyricTitleKey(title)
 	for _, edition := range publicLyricEditions {
 		if titleKey == lyricTitleKey(edition.title) || (edition.alias != "" && titleKey == lyricTitleKey(edition.alias)) {
-			return edition.draft(ctx, key)
+			return edition, true
 		}
 	}
-	if titleKey == "" {
-		return assistantDraft{}, errors.New("enter a song title after “get lyrics for”")
-	}
-	return assistantDraft{}, errors.New("that title is outside the public-domain lyrics catalog")
+	return lyricEdition{}, false
 }
 
 func (edition lyricEdition) draft(ctx context.Context, key string) (assistantDraft, error) {

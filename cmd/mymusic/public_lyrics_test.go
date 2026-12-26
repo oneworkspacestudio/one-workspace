@@ -28,21 +28,32 @@ func TestLyricsLookupPrompt(t *testing.T) {
 	}
 }
 
-func TestLyricsLookupMissNeverRequestsAnotherProvider(t *testing.T) {
+func TestLyricsLookupMissReturnsLinksWithoutFetchingTheirContent(t *testing.T) {
 	previous := http.DefaultTransport
 	t.Cleanup(func() { http.DefaultTransport = previous })
+	calls := 0
 	http.DefaultTransport = assistTransport(func(r *http.Request) (*http.Response, error) {
-		t.Fatalf("catalog miss made a request to %s", r.URL.Host)
-		return nil, nil
+		calls++
+		if r.URL.Host != "html.duckduckgo.com" || r.URL.Query().Get("q") != "walking at the zoo lyrics" || r.Header.Get("Authorization") != "" {
+			t.Fatalf("unexpected search request: %v", r.URL)
+		}
+		const result = `<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.test%2Fsong">Example song</a>
+<a class="result__a" href="javascript:alert(1)">Invalid destination</a>
+<a class="result__a" href="https://example.test/song">Duplicate song</a>`
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(result))}, nil
 	})
 	app := application{config: func() engineSettings { return engineSettings{DeepSeekKey: "test-key"} }}
 	for _, mode := range []string{"both", "lyrics"} {
 		w := httptest.NewRecorder()
 		body := fmt.Sprintf(`{"Prompt":"Get lyrics for 'walking at the zoo' song.","Mode":%q}`, mode)
 		app.routes().ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/assist", strings.NewReader(body)))
-		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "outside the public-domain") {
+		var draft assistantDraft
+		if err := json.Unmarshal(w.Body.Bytes(), &draft); w.Code != http.StatusOK || err != nil || draft.Lyrics != "" || len(draft.Links) != 1 || draft.Links[0].URL != "https://example.test/song" {
 			t.Fatalf("lookup miss returned %d: %s", w.Code, w.Body)
 		}
+	}
+	if calls != 2 {
+		t.Fatalf("expected one search per request, got %d calls", calls)
 	}
 }
 

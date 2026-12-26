@@ -31,7 +31,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.11"
+	version       = "0.1.0-preview.12"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -269,13 +269,14 @@ func (app application) library() ([]track, error) {
 }
 
 type assistantDraft struct {
-	Text      string `json:"text,omitempty"`
-	Brief     string `json:"brief,omitempty"`
-	Lyrics    string `json:"lyrics,omitempty"`
-	Title     string `json:"title,omitempty"`
-	Source    string `json:"source,omitempty"`
-	SourceURL string `json:"sourceUrl,omitempty"`
-	Note      string `json:"note,omitempty"`
+	Text      string             `json:"text,omitempty"`
+	Brief     string             `json:"brief,omitempty"`
+	Lyrics    string             `json:"lyrics,omitempty"`
+	Title     string             `json:"title,omitempty"`
+	Source    string             `json:"source,omitempty"`
+	SourceURL string             `json:"sourceUrl,omitempty"`
+	Note      string             `json:"note,omitempty"`
+	Links     []lyricsSearchLink `json:"links,omitempty"`
 }
 
 func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, error) {
@@ -418,7 +419,7 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 		key := app.config().DeepSeekKey
 		if input.Mode == "" || input.Mode == "lyrics" || input.Mode == "both" {
 			if title, ok := lyricsLookupTitle(text); ok {
-				result, err := lookupPublicLyrics(r.Context(), title, key)
+				result, err := findLyrics(r.Context(), title, key)
 				respond(w, result, err)
 				return
 			}

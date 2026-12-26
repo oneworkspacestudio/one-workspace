@@ -103,6 +103,7 @@ summary { cursor: pointer; font-weight: 650; }
 .lyrics-actions > label { flex: 0 0 auto; }
 .create-footer { display: grid; gap: 7px; }
 .create-footer p:empty, #notice:empty { display: none; }
+.lyrics-result { display: block; margin-top: 6px; overflow-wrap: anywhere; text-decoration: underline; }
 .create-footer .primary { min-height: 46px; }
 .track-list { margin-top: 10px; }
 .empty { border: 1px dashed #414043; border-radius: 9px; padding: 24px 16px; color: var(--muted); }

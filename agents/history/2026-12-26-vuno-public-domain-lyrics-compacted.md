@@ -33,3 +33,18 @@ fixture. Anonymous downloads matched the staged SHA-256 values for
 (`0c36047a9a2b6a2ce8c62bf0d6c18d63dad375e887a17a8a5c931b9347fcc4e7`)
 and the signed Android preview.26 APK
 (`e2344a5bed0250058f9bfc0cb341d5c7c3e2c0ce70325535298013df6a7d70da`).
+
+## Web search and URLs in preview.12
+
+The existing lyrics draft actions accept direct Wikisource edition URLs, a
+DuckDuckGo search URL, or a title lookup. An unmatched title uses DuckDuckGo's
+non-JavaScript HTML search. The app shows up to five result links and only
+fetches lyric text through the existing pinned-edition verifier. An unavailable
+search returns a link to the query. Direct URLs never become arbitrary server
+fetch targets. External result links open with an isolated browser context.
+
+The ordinary DeepSeek drafting prompts and request path are unchanged.
+Go regression tests check the exact ordinary lyric messages, request count,
+verified URL routing, and search results that contain unrelated links. The
+mobile browser check exercised a real verified URL import and live DuckDuckGo
+results and confirmed that search results preserve existing lyrics.

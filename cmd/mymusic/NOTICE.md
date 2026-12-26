@@ -19,3 +19,4 @@ Lyrics lookup uses pinned Wikisource transcriptions of public-domain editions:
 [Poems for our Children (1830)](https://en.wikisource.org/wiki/Poems_for_our_Children/Mary%27s_Lamb),
 and [A Book of Nursery Songs and Rhymes (1895)](https://en.wikisource.org/wiki/A_Book_of_Nursery_Songs_and_Rhymes).
 With a configured DeepSeek key, Vuno sends the verified words for formatting.
+Vuno sends unmatched lookup titles and explicit search queries to DuckDuckGo.
