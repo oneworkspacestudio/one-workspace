@@ -28,3 +28,10 @@ protected settings mechanism as managed Vuno and are never returned to the
 browser. Standalone writes require the app's own origin. Tests covered
 protected storage, restart, removal, and a combined draft with a mocked
 DeepSeek response.
+
+Workspace `v0.3.0-preview.153` published from `e191f46` with 998 verified
+assets. Public update channel commit `6a38dc8` offered Vuno preview.9 in the
+standard Workspace updater. Verification included managed fresh install,
+upgrade and rollback, anonymous Vuno and package downloads, and the signed
+Android companion preview.24. Standalone preview.9 was verified through its
+Cloudflare route before being superseded by preview.10.
