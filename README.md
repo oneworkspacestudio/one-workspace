@@ -311,6 +311,10 @@ You need a 64-bit Windows PC and room for your apps and files. [Check computer a
 
 Keep the Windows computer switched on while you use its apps. You can use Workspace on that computer or set up your own web address to reach it from other devices. [Setup and online access](docs/TECHNICAL.md).
 
+## Build Vuno from source
+
+Vuno opens a browser interface on your PC and connects to a local music engine. The source guide walks through the first launch, shows how the pieces fit together, and gives you one command each to run, test, and build the app. [Vuno quick start](docs/VUNO-DEVELOPMENT.md).
+
 ## Android companion
 
 Apps are organised into **General**, **Administration** and **Creative & Development**.
