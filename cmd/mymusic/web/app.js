@@ -269,6 +269,7 @@ for (const [id, mode] of draftActions) {
     const formatting = mode === "format";
     const input = formatting ? fields.Lyrics : fields.Prompt;
     const draftText = input.value.trim();
+    const startingLyrics = fields.Lyrics.value;
     if (!draftText) {
       status.textContent = formatting ? "Paste or import lyrics first." : "Enter an idea in Music brief first.";
       input.focus();
@@ -276,14 +277,29 @@ for (const [id, mode] of draftActions) {
     }
     for (const [button] of draftActions) byId(button).disabled = true;
     try {
-      status.textContent = "Waiting for DeepSeek…";
+      status.textContent = formatting ? "Formatting lyrics…" : "Working on your request…";
       const result = await post("assist", {[formatting ? "Lyrics" : "Prompt"]: draftText, Mode: mode});
       if (formatting && input.value.trim() !== draftText) throw new Error("The lyrics changed while formatting. Format the new text again.");
-      if (mode === "both" || mode === "prompt") fields.Prompt.value = mode === "both" ? result.brief : result.text;
+      const lookup = Boolean(result.source);
+      if (lookup) {
+        if (input.value.trim() !== draftText || fields.Lyrics.value !== startingLyrics) {
+          throw new Error("The brief or lyrics changed while looking up the song. Run the lookup again to apply it.");
+        }
+        fields.Prompt.value = "";
+        if (!fields.Title.value.trim()) fields.Title.value = result.title;
+      } else if (mode === "both" || mode === "prompt") {
+        fields.Prompt.value = mode === "both" ? result.brief : result.text;
+      }
       if (mode !== "prompt") {
-        fields.Lyrics.value = mode === "both" ? result.lyrics : result.text;
+        fields.Lyrics.value = lookup || mode === "both" ? result.lyrics : result.text;
         byId("custom").open = true;
         updateDuration();
+      }
+      if (lookup) {
+        fields.Prompt.focus();
+        status.textContent = "Lyrics from " + result.source + ". Add a music brief when you're ready.";
+        if (result.note) status.append(" " + result.note);
+        return;
       }
       fields[mode === "lyrics" || formatting ? "Lyrics" : "Prompt"].focus();
       status.textContent = formatting ? "Lyrics formatted." : "Draft ready.";

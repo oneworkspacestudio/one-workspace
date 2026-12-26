@@ -71,6 +71,14 @@ Paste lyrics into **Lyrics** or select **Import lyrics** to open a local text
 file. **Format lyrics** asks DeepSeek for line breaks, punctuation and section
 labels. Vuno applies the result when the words still match in order.
 
+To find lyrics from a historical edition, type **Get lyrics for Three Blind Mice**
+in **Music brief** and select **Draft brief & lyrics** or **Draft lyrics**. Vuno
+loads the words into **Lyrics** and leaves the brief ready for your arrangement.
+The built-in Wikisource catalog also includes **Twinkle, Twinkle, Little Star**,
+**Mary Had a Little Lamb**, **Yankee Doodle** and other nursery songs. Vuno
+reports when a title is outside this catalog. If you have a DeepSeek key,
+Vuno formats the retrieved text automatically and keeps the original words.
+
 Use **Library** to import audio from an earlier standalone installation. The
 standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import
 creates a private copy and leaves the original in place. You can download

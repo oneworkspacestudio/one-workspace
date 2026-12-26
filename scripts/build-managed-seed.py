@@ -115,7 +115,7 @@ def main():
  cache=Path(a.cache).resolve();out=Path(a.out).resolve();cache.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
  lock=json.loads((ROOT/'organization-components.lock.json').read_text(encoding='utf-8-sig'))
  candidate = any(value for key, value in vars(a).items() if key.endswith('_candidate'))
- if a.version in ('0.3.0-preview.153', '0.3.0-preview.154') and not candidate:
+ if a.version in ('0.3.0-preview.153', '0.3.0-preview.154', '0.3.0-preview.155') and not candidate:
   pin = lock['vunoLivePreviewSeed']
   base = asset(pin, cache, a.seed_archive)
   vuno = mymusic_component(ROOT, a.go, cache/'mymusic', a.version)

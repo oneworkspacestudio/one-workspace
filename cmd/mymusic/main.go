@@ -31,7 +31,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.10"
+	version       = "0.1.0-preview.11"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -269,9 +269,13 @@ func (app application) library() ([]track, error) {
 }
 
 type assistantDraft struct {
-	Text   string `json:"text,omitempty"`
-	Brief  string `json:"brief,omitempty"`
-	Lyrics string `json:"lyrics,omitempty"`
+	Text      string `json:"text,omitempty"`
+	Brief     string `json:"brief,omitempty"`
+	Lyrics    string `json:"lyrics,omitempty"`
+	Title     string `json:"title,omitempty"`
+	Source    string `json:"source,omitempty"`
+	SourceURL string `json:"sourceUrl,omitempty"`
+	Note      string `json:"note,omitempty"`
 }
 
 func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, error) {
@@ -321,15 +325,15 @@ func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, erro
 	if mode != "both" {
 		return assistantDraft{Text: text}, nil
 	}
-	var draft assistantDraft
+	var draft struct{ Brief, Lyrics string }
 	if err := json.Unmarshal([]byte(text), &draft); err != nil {
 		return assistantDraft{}, errors.New("DeepSeek returned an unreadable draft")
 	}
-	draft.Brief, draft.Lyrics, draft.Text = strings.TrimSpace(draft.Brief), strings.TrimSpace(draft.Lyrics), ""
+	draft.Brief, draft.Lyrics = strings.TrimSpace(draft.Brief), strings.TrimSpace(draft.Lyrics)
 	if draft.Brief == "" || draft.Lyrics == "" {
 		return assistantDraft{}, errors.New("DeepSeek did not return both the brief and the lyrics")
 	}
-	return draft, nil
+	return assistantDraft{Brief: draft.Brief, Lyrics: draft.Lyrics}, nil
 }
 
 func respond(w http.ResponseWriter, value any, err error) {
@@ -411,7 +415,15 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 			respond(w, nil, errors.New("enter a music brief first"))
 			return
 		}
-		result, err := assist(r.Context(), text, input.Mode, app.config().DeepSeekKey)
+		key := app.config().DeepSeekKey
+		if input.Mode == "" || input.Mode == "lyrics" || input.Mode == "both" {
+			if title, ok := lyricsLookupTitle(text); ok {
+				result, err := lookupPublicLyrics(r.Context(), title, key)
+				respond(w, result, err)
+				return
+			}
+		}
+		result, err := assist(r.Context(), text, input.Mode, key)
 		respond(w, result, err)
 	})
 }
