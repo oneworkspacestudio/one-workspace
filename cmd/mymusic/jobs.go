@@ -22,26 +22,79 @@ type generationPreview struct {
 }
 
 type generationJob struct {
-	ID      string             `json:"id"`
-	Done    bool               `json:"done"`
-	Track   track              `json:"track"`
-	Error   string             `json:"error,omitempty"`
-	Stage   string             `json:"stage,omitempty"`
-	Preview *generationPreview `json:"preview,omitempty"`
+	ID       string             `json:"id"`
+	Done     bool               `json:"done"`
+	Track    track              `json:"track"`
+	Error    string             `json:"error,omitempty"`
+	Stage    string             `json:"stage,omitempty"`
+	Position int                `json:"position,omitempty"`
+	Preview  *generationPreview `json:"preview,omitempty"`
 }
 
 type libraryItem struct {
 	track
-	Stage   string             `json:"stage,omitempty"`
-	Error   string             `json:"error,omitempty"`
-	Preview *generationPreview `json:"preview,omitempty"`
+	Stage    string             `json:"stage,omitempty"`
+	Error    string             `json:"error,omitempty"`
+	Position int                `json:"position,omitempty"`
+	Preview  *generationPreview `json:"preview,omitempty"`
+}
+
+type generationRequest struct {
+	id      string
+	song    generation
+	payload map[string]any
 }
 
 func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 	var mu sync.Mutex
-	var active string
+	var running bool
 	jobs := make(map[string]generationJob)
-	var order []string
+	var queue []generationRequest
+	var completed []string
+	run := func(next generationRequest) {
+		for {
+			mu.Lock()
+			job := jobs[next.id]
+			mu.Unlock()
+
+			ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
+			err := app.generate(ctx, next.payload, job.Track, next.song, func(stage string, preview *generationPreview) {
+				job.Stage, job.Preview = stage, preview
+				mu.Lock()
+				jobs[job.ID] = job
+				mu.Unlock()
+			})
+			cancel()
+			job.Done, job.Stage = true, ""
+			if err != nil {
+				job.Error = err.Error()
+			}
+			mu.Lock()
+			jobs[job.ID] = job
+			completed = append(completed, job.ID)
+			if len(completed) > 8 {
+				delete(jobs, completed[0])
+				completed = completed[1:]
+			}
+			if len(queue) == 0 {
+				running = false
+				mu.Unlock()
+				return
+			}
+			next = queue[0]
+			queue[0] = generationRequest{}
+			queue = queue[1:]
+			selected := jobs[next.id]
+			selected.Stage, selected.Position = "Checking the generation engine.", 0
+			jobs[next.id] = selected
+			for index, request := range queue {
+				queued := jobs[request.id]
+				queued.Position = index + 1
+				jobs[request.id] = queued
+			}
+			mu.Unlock()
+		}
+	}
 	handle("GET /api/library", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("includeJobs") != "1" {
 			items, err := app.library()
@@ -54,7 +107,7 @@ func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 		pending := make(map[string]libraryItem, len(jobs))
 		for id, job := range jobs {
 			if !job.Done || job.Error != "" {
-				pending[id] = libraryItem{track: job.Track, Stage: job.Stage, Error: job.Error, Preview: job.Preview}
+				pending[id] = libraryItem{track: job.Track, Stage: job.Stage, Error: job.Error, Position: job.Position, Preview: job.Preview}
 			}
 		}
 		mu.Unlock()
@@ -75,7 +128,7 @@ func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 	})
 	handle("POST /api/duration", func(w http.ResponseWriter, r *http.Request) {
 		var song generation
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128<<10)).Decode(&song); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxTextRequest)).Decode(&song); err != nil {
 			respond(w, nil, errors.New("invalid duration request"))
 			return
 		}
@@ -83,7 +136,7 @@ func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 	})
 	handle("POST /api/generate", func(w http.ResponseWriter, r *http.Request) {
 		var song generation
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128<<10)).Decode(&song); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxTextRequest)).Decode(&song); err != nil {
 			respond(w, nil, errors.New("invalid generation request"))
 			return
 		}
@@ -97,41 +150,22 @@ func (app application) generationRoutes(handle func(string, http.HandlerFunc)) {
 			respond(w, nil, err)
 			return
 		}
-		mu.Lock()
-		if active != "" {
-			job := jobs[active]
-			mu.Unlock()
-			respond(w, job, nil)
-			return
-		}
+		item.HasCreation = true
 		job := generationJob{ID: item.ID, Track: item, Stage: "Checking the generation engine."}
-		active = job.ID
-		jobs[job.ID] = job
-		order = append(order, job.ID)
-		if len(order) > 8 {
-			delete(jobs, order[0])
-			order = order[1:]
+		next := generationRequest{id: job.ID, song: song, payload: payload}
+		mu.Lock()
+		start := !running
+		if start {
+			running = true
+		} else {
+			queue = append(queue, next)
+			job.Stage, job.Position = "Queued", len(queue)
 		}
+		jobs[job.ID] = job
 		mu.Unlock()
-		go func(job generationJob) {
-			ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
-			defer cancel()
-			err := app.generate(ctx, payload, job.Track, func(stage string, preview *generationPreview) {
-				job.Stage, job.Preview = stage, preview
-				mu.Lock()
-				jobs[job.ID] = job
-				mu.Unlock()
-			})
-			job.Done = true
-			job.Stage = ""
-			if err != nil {
-				job.Error = err.Error()
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			jobs[job.ID] = job
-			active = ""
-		}(job)
+		if start {
+			go run(next)
+		}
 		respond(w, job, nil)
 	})
 	handle("GET /api/generate/{id}", func(w http.ResponseWriter, r *http.Request) {

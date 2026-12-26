@@ -175,6 +175,7 @@ function updateDuration() {
   clearTimeout(durationTimer);
   fields.Seconds.disabled = auto;
   fields.VocalLanguage.disabled = fields.Instrumental.checked;
+  fields.Singer.disabled = fields.Instrumental.checked;
   if (!lyrics.trim()) {
     if (auto) fields.Seconds.value = fields.Seconds.defaultValue;
     hint.textContent = fields.Instrumental.checked ? "" : "Add lyrics to estimate the track length.";
@@ -220,10 +221,14 @@ form.onsubmit = async event => {
   updateGenerateButton();
   try {
     const job = await post("generate", data);
+    updateLibraryItem(jobItem(job));
+    if (job.position) {
+      status.textContent = job.track.title + " is #" + job.position + " in the queue.";
+      return;
+    }
     status.textContent = "";
     byId("search").value = "";
     byId("sort").value = "new";
-    updateLibraryItem(jobItem(job));
     location.hash = "library";
     navigate();
     byId("libraryTitle").focus();
@@ -242,13 +247,12 @@ byId("importLyrics").onchange = async event => {
   const status = byId("generationStatus");
   try {
     const field = form.elements.Lyrics;
-    if (file.size > field.maxLength * 4 + 3) throw new Error("Choose a text file with up to 12,000 characters.");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const encoding = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" :
       bytes[0] === 254 && bytes[1] === 255 ? "utf-16be" : "utf-8";
     const text = new TextDecoder(encoding, {fatal:true}).decode(bytes).trim();
-    if (!text || text.includes("\0") || text.length > field.maxLength) {
-      throw new Error("Choose a text file with up to 12,000 characters.");
+    if (!text || text.includes("\0")) {
+      throw new Error("Choose a text file containing lyrics.");
     }
     field.value = text;
     updateDuration();
@@ -496,6 +500,35 @@ async function listenLive(track) {
   }
 }
 
+async function reuseCreation(track, button) {
+  const fields = form.elements;
+  const brief = fields.Prompt.value;
+  const lyrics = fields.Lyrics.value;
+  await action(button, notice, async () => {
+    const creation = await api("library/" + encodeURIComponent(track.id) + "/creation");
+    if (byId("work").hidden) return;
+    if (brief !== fields.Prompt.value || lyrics !== fields.Lyrics.value) {
+      throw new Error("Your draft changed while loading the track. Select Reuse again to replace it.");
+    }
+    fields.Prompt.value = creation.Prompt;
+    fields.Lyrics.value = creation.Lyrics || "";
+    fields.Title.value = creation.Title || track.title;
+    fields.Singer.value = creation.Singer || "";
+    fields.VocalLanguage.value = creation.VocalLanguage || "en";
+    if (!fields.VocalLanguage.value) fields.VocalLanguage.value = "en";
+    fields.Instrumental.checked = Boolean(creation.Instrumental);
+    fields.AutoDuration.checked = Boolean(creation.AutoDuration);
+    fields.Seconds.value = creation.Seconds || fields.Seconds.defaultValue;
+    fields.BPM.value = creation.BPM || "";
+    byId("custom").open = Boolean(fields.Lyrics.value);
+    updateDuration();
+    location.hash = "create";
+    navigate();
+    fields.Prompt.focus();
+    byId("generationStatus").textContent = "Loaded the brief and lyrics from " + track.title + ".";
+  });
+}
+
 function renderTracks(id, items, emptyMessage) {
   const list = byId(id);
   const focusedPreview = list.contains(document.activeElement) && document.activeElement.dataset.previewTrack;
@@ -514,10 +547,12 @@ function renderTracks(id, items, emptyMessage) {
     row.append(cover, details);
     if (pending) {
       cover.setAttribute("aria-hidden", "true");
-      cover.append(node("span", track.error ? "!" : null, track.error ? "cover-error" : "cover-progress"));
+      if (track.position) cover.textContent = "…";
+      else cover.append(node("span", track.error ? "!" : null, track.error ? "cover-error" : "cover-progress"));
       if (track.error) details.append(node("small","Generation failed","item-error"));
       const percent = track.preview?.percent;
-      details.append(node("small", percent ? pending + " " + percent + "%" : pending, "item-status"));
+      const stage = track.position ? "Queued · #" + track.position : pending;
+      details.append(node("small", percent ? stage + " " + percent + "%" : stage, "item-status"));
       if (percent && !track.error) {
         const progress = node("progress", null, "item-progress");
         progress.max = 100;
@@ -547,7 +582,16 @@ function renderTracks(id, items, emptyMessage) {
     const download = node("a","Download","download");
     download.href = audioURL(track);
     download.download = track.title + "." + track.format;
-    row.append(download);
+    const actions = node("div", null, "track-actions");
+    if (track.hasCreation) {
+      const reuse = node("button", "Reuse", "reuse-creation");
+      reuse.type = "button";
+      reuse.setAttribute("aria-label", "Reuse brief and lyrics from " + track.title);
+      reuse.onclick = () => { void reuseCreation(track, reuse); };
+      actions.append(reuse);
+    }
+    actions.append(download);
+    row.append(actions);
     list.append(row);
     if (focusedPreview === track.id) cover.focus({preventScroll:true});
   }
@@ -572,11 +616,12 @@ async function refresh() {
 }
 
 function jobItem(job) {
-  return {...job.track, stage: job.stage, error: job.error, preview: job.preview};
+  return {...job.track, stage: job.stage, error: job.error, position: job.position, preview: job.preview};
 }
 
 function updateGenerateButton() {
-  byId("generate").disabled = submitting || libraryItems.some(item => item.stage);
+  byId("generate").disabled = submitting;
+  byId("generateLabel").textContent = libraryItems.some(item => item.stage) ? "Queue song" : "Generate song";
 }
 
 function updateLibraryItem(item) {
@@ -595,7 +640,7 @@ async function watchJob(id) {
       if (!current || byId("work").hidden) return;
       try {
         const job = await api("generate/" + id);
-        if (job.done || job.stage !== current.stage || job.preview?.percent !== current.preview?.percent ||
+        if (job.done || job.stage !== current.stage || job.position !== current.position || job.preview?.percent !== current.preview?.percent ||
           job.preview?.frames !== current.preview?.frames) updateLibraryItem(jobItem(job));
         if (job.done) {
           byId("libraryAnnouncement").textContent = job.track.title + (job.error ? " failed to generate." : " is ready to play.");
