@@ -3,7 +3,7 @@
     "repository": "oneworkspacestudio/one-workspace",
     "tag": "v0.3.0-preview.152",
     "asset": "workspace-bundle.zip",
-    "sha256": "d57f3834721c5572a42440d9814a156ed1d5746ca1da92f83b0cb79bcd29d51e"
+    "sha256": "d57f3834721c5572a42440d9814a156ed1d5746ca1daf2e83b0cb79bcd29d51e"
   },
   "pipkinSeed": {
     "repository": "oneworkspacestudio/one-workspace",
