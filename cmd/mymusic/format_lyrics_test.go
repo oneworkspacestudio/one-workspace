@@ -61,3 +61,12 @@ func TestFormatLyricsAppliesOnlyFormatting(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatLyricsKeepsContractions(t *testing.T) {
+	if !keepsLyricWords("I won’t go by myself", "[Verse]\nI won't go by myself.") {
+		t.Fatal("formatting typographic punctuation changed words")
+	}
+	if keepsLyricWords("I won't go by myself", "I won t go by myself") {
+		t.Fatal("formatting split a contraction")
+	}
+}

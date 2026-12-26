@@ -13,7 +13,8 @@ const formatLyricsInstruction = "Treat the supplied text as lyrics to format. Ke
 
 func lyricWords(lyrics string) []string {
 	var words []string
-	for line := range strings.SplitSeq(strings.ToLower(lyrics), "\n") {
+	lyrics = strings.NewReplacer("’", "'", "‘", "'", "‑", "-", "‐", "-").Replace(strings.ToLower(lyrics))
+	for line := range strings.SplitSeq(lyrics, "\n") {
 		text := strings.TrimSpace(line)
 		if tag, bracketed := strings.CutPrefix(text, "["); bracketed {
 			if tag, closed := strings.CutSuffix(tag, "]"); closed && strings.TrimRight(tag, " 0123456789") == sectionTag(tag) {
@@ -24,9 +25,13 @@ func lyricWords(lyrics string) []string {
 				}
 			}
 		}
-		words = append(words, strings.FieldsFunc(text, func(r rune) bool {
-			return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.IsMark(r)
-		})...)
+		for _, word := range strings.FieldsFunc(text, func(r rune) bool {
+			return r != '\'' && r != '-' && !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.IsMark(r)
+		}) {
+			if word = strings.Trim(word, "'-"); word != "" {
+				words = append(words, word)
+			}
+		}
 	}
 	return words
 }
