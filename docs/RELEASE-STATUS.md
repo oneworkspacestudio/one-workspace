@@ -1,5 +1,13 @@
 # One Workspace release status
 
+## Preview 153 with Vuno live playback
+
+Vuno adds new songs to the Library as soon as generation starts. With the
+updated Flash bridge, each pending track shows its progress and offers
+**Listen** once the first audio is available. The finished track appears in
+the same row with the usual playback and download controls.
+[See the Vuno guide](../cmd/mymusic/README.md).
+
 ## Preview 151 with Pipkin Voice Studio
 
 Pipkin Voice Studio is available as an optional Creative & Development app.

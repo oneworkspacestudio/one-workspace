@@ -30,7 +30,7 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.4"
+	version       = "0.1.0-preview.8"
 	defaultEngine = "http://127.0.0.1:8001"
 	maxAudio      = 100 << 20
 )
@@ -105,68 +105,112 @@ type application struct {
 	freeze *sync.RWMutex
 }
 
-func (app application) generate(ctx context.Context, song generation) (track, error) {
-	body, err := song.acePayload()
-	if err != nil {
-		return track{}, err
-	}
+func (app application) generate(ctx context.Context, body map[string]any, item track, progress func(string, *generationPreview)) error {
 	settings := app.config()
 	engine, key := settings.Engine, settings.ACEKey
+	var preview generationPreview
+	report := func(stage string) {
+		if preview.taskID == "" {
+			progress(stage, nil)
+			return
+		}
+		snapshot := preview
+		progress(stage, &snapshot)
+	}
+	if engine == defaultEngine {
+		if err := ensureEngine(ctx, settings, launchLocalEngine, report); err != nil {
+			return err
+		}
+	}
+	report("Submitting the track to the engine.")
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+	defer cancel()
 	var start aceResponse[struct {
-		TaskID string `json:"task_id"`
+		TaskID      string `json:"task_id"`
+		LiveUpdates bool   `json:"live_updates"`
 	}]
 	if err := query(ctx, engine+"/release_task", key, body, &start); err != nil {
-		return track{}, fmt.Errorf("ACE-Step submission: %w", err)
+		return fmt.Errorf("ACE-Step submission: %w", err)
 	}
 	if start.Code != 200 || start.Data.TaskID == "" {
-		return track{}, errors.New("ACE-Step did not return a job ID")
+		return errors.New("ACE-Step did not return a job ID")
 	}
+	poll := map[string]any{"task_id_list": []string{start.Data.TaskID}}
+	if start.Data.LiveUpdates {
+		preview.engine, preview.taskID = settings, start.Data.TaskID
+		poll["events_since"] = 0
+	}
+	var musicTokens, targetTokens int
+	stage := "Generating your track."
+	report(stage)
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			return track{}, ctx.Err()
+			return ctx.Err()
 		case <-ticker.C:
 		}
 		var result aceResponse[[]struct {
-			Status int
-			Result string
+			Status  int
+			Result  string
+			Updates *struct {
+				Cursor       int64 `json:"cursor"`
+				Frames       int64 `json:"frames"`
+				MusicTokens  int   `json:"music_tokens"`
+				TargetTokens int   `json:"target_tokens"`
+			}
 		}]
-		if err := query(ctx, engine+"/query_result", key, map[string]any{"task_id_list": []string{start.Data.TaskID}}, &result); err != nil {
-			return track{}, err
+		if err := query(ctx, engine+"/query_result", key, poll, &result); err != nil {
+			return err
 		}
 		if result.Code != 200 {
-			return track{}, errors.New("ACE-Step could not read the job")
+			return errors.New("ACE-Step could not read the job")
 		}
-		if len(result.Data) == 0 || result.Data[0].Status == 0 {
+		if len(result.Data) == 0 {
+			continue
+		}
+		if update := result.Data[0].Updates; start.Data.LiveUpdates && update != nil {
+			poll["events_since"] = update.Cursor
+			preview.Frames = max(preview.Frames, update.Frames)
+			musicTokens = max(musicTokens, update.MusicTokens)
+			if update.TargetTokens > 0 {
+				targetTokens = update.TargetTokens
+			}
+			if targetTokens > 0 && musicTokens > 0 {
+				preview.Percent = int(min(99, 100*float64(musicTokens)/float64(targetTokens)))
+			}
+			report(stage)
+		}
+		if result.Data[0].Status == 0 {
 			continue
 		}
 		if result.Data[0].Status != 1 {
-			return track{}, errors.New("ACE-Step generation failed. See the engine log for details.")
+			return errors.New("ACE-Step generation failed. See the engine log for details.")
 		}
 		var files []struct{ File string }
 		if err := json.Unmarshal([]byte(result.Data[0].Result), &files); err != nil || len(files) == 0 {
-			return track{}, errors.New("ACE-Step returned no audio")
+			return errors.New("ACE-Step returned no audio")
 		}
 		file, err := url.Parse(files[0].File)
 		if err != nil || file.IsAbs() || file.Host != "" || file.Path != "/v1/audio" || file.Query().Get("path") == "" {
-			return track{}, errors.New("unexpected ACE-Step download URL")
+			return errors.New("unexpected ACE-Step download URL")
 		}
+		report("Saving to your library.")
 		res, err := request(ctx, engine+file.RequestURI(), key, nil)
 		if err != nil {
-			return track{}, err
+			return err
 		}
 		defer res.Body.Close()
 		if app.freeze != nil {
 			app.freeze.RLock()
 			defer app.freeze.RUnlock()
 		}
-		return app.save(song.Title, "wav", res.Body)
+		return app.save(item, res.Body)
 	}
 }
 
-func (app application) save(title, format string, input io.Reader) (track, error) {
+func newTrack(title, format string) (track, error) {
 	title = strings.TrimSpace(title)
 	if title == "" {
 		title = "Untitled"
@@ -174,29 +218,34 @@ func (app application) save(title, format string, input io.Reader) (track, error
 	if len(title) > 240 {
 		return track{}, errors.New("title is too long")
 	}
+	return track{rand.Text(), title, format, time.Now()}, nil
+}
+
+func (app application) save(item track, input io.Reader) error {
 	buffer := bufio.NewReader(input)
 	header, _ := buffer.Peek(12)
-	if !audioMatches(format, header) {
-		return track{}, errors.New("audio contents do not match the selected format")
+	if !audioMatches(item.Format, header) {
+		return errors.New("audio contents do not match the selected format")
 	}
-	id := rand.Text()
-	item := track{id, title, format, time.Now()}
-	audioPath := filepath.Join(app.dir, id+"."+format)
-	file, err := os.OpenFile(audioPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	audioPath := filepath.Join(app.dir, item.ID+"."+item.Format)
+	file, err := os.CreateTemp(app.dir, ".track-*")
 	if err != nil {
-		return track{}, err
+		return err
 	}
+	defer os.Remove(file.Name())
 	size, copyErr := io.Copy(file, io.LimitReader(buffer, maxAudio+1))
 	closeErr := file.Close()
 	if copyErr != nil || closeErr != nil || size == 0 || size > maxAudio {
-		os.Remove(audioPath)
-		return track{}, errors.New("audio could not be saved or is larger than 100 MB")
+		return errors.New("audio could not be saved or is larger than 100 MB")
 	}
-	if err := platform.SaveJSON(filepath.Join(app.dir, id+".json"), item); err != nil {
-		os.Remove(audioPath)
-		return track{}, err
+	if err := os.Rename(file.Name(), audioPath); err != nil {
+		return err
 	}
-	return item, nil
+	if err := platform.SaveJSON(filepath.Join(app.dir, item.ID+".json"), item); err != nil {
+		os.Remove(audioPath)
+		return err
+	}
+	return nil
 }
 
 func (app application) library() ([]track, error) {
@@ -272,15 +321,8 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 	handle := func(pattern string, fn http.HandlerFunc) { mux.HandleFunc(pattern, protect(fn)) }
 	handle("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		settings := app.config()
-		ctx, cancel := context.WithTimeout(r.Context(), 2500*time.Millisecond)
-		defer cancel()
-		var health aceResponse[struct{ Status string }]
-		err := query(ctx, settings.Engine+"/health", settings.ACEKey, nil, &health)
-		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil && health.Data.Status == "ok"}, nil)
-	})
-	handle("GET /api/library", func(w http.ResponseWriter, r *http.Request) {
-		items, err := app.library()
-		respond(w, items, err)
+		health, err := readEngineHealth(r.Context(), settings)
+		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil && health.Status == "ok", "message": health.Message}, nil)
 	})
 	handle("GET /audio/{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
@@ -304,7 +346,10 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 			respond(w, nil, errors.New("invalid audio title"))
 			return
 		}
-		item, err := app.save(decoded, format, r.Body)
+		item, err := newTrack(decoded, format)
+		if err == nil {
+			err = app.save(item, r.Body)
+		}
 		respond(w, item, err)
 	})
 	app.generationRoutes(handle)

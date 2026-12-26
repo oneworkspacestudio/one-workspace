@@ -24,11 +24,42 @@ the first two verses as a separate generation and compare the results.
 
 ## Connect a generation engine
 
-Run a local [ACE-Step 1.5 API server](https://github.com/ace-step/ACE-Step-1.5/blob/v0.1.8/docs/en/INSTALL.md)
-on the Workspace host. Vuno includes the client. The GPU runtime and
-weights are a separate installation. Use a loopback HTTP listener such as
-http://127.0.0.1:8001. Open **Engine** to check the connection, change the
-loopback origin or provide the engine's API key.
+Install the [ACE-Step 1.5 API server](https://github.com/ace-step/ACE-Step-1.5/blob/v0.1.8/docs/en/INSTALL.md)
+on the Workspace host. For automatic startup, put a shortcut named
+**ACE-Step for Vuno** in the Workspace owner's Windows Start menu Programs
+folder. Point it at the local API launcher configured to listen on
+`http://127.0.0.1:8001`. When you select **Generate**, Vuno starts the engine
+if the port is closed and waits for it to be ready. A cold start can take a
+few minutes. Vuno uses any already-running engine at that address and displays
+startup progress when the engine reports it.
+
+Open **Engine** to check the connection, change the loopback origin or
+provide the engine's API key. Start the API yourself if you use a different
+loopback origin.
+
+## Connect ACE Music V1 Flash
+
+Flash uses a separate local service. Install Flash 0.4.0, its Python environment,
+and the Flash checkpoints under one directory, then copy
+`flash_bridge.py`, `prepare_flash_runtime.py` and `start-vuno-flash.ps1` there.
+Run `prepare_flash_runtime.py` with that environment's Python to set up
+the metadata-only startup check. Point the owner's
+**ACE-Step for Vuno** shortcut at `start-vuno-flash.ps1`. Keep the default
+Vuno loopback address. The launcher starts Flash on another loopback port
+and the bridge translates Vuno's generation, status and WAV requests.
+The bundled launcher expects the Flash 0.4.0 CLI under `bin-0.4.0` and its
+inference environment under `.venv`. Its model, audio, cache and configuration
+directories are under the chosen runtime directory.
+
+The Flash launcher keeps the model workers loaded between tracks and restarts
+Flash after a process or model startup failure. It falls back to staged loading
+if resident startup fails. Vuno displays loading and recovery updates while a
+request waits for Flash. The runtime's `logs` directory contains the launcher
+and engine logs. Run `start-vuno-flash.ps1 -Stop` to stop the launcher and its
+workers for maintenance.
+
+Enter lyrics for vocals. Flash treats an empty lyrics field or an explicit
+**Instrumental** selection as an instrumental track.
 
 To enable **Draft lyrics** and **Refine brief**, save a DeepSeek API key in
 **Engine**. These actions send the music brief to DeepSeek. ACE-Step generates
@@ -38,6 +69,12 @@ Use **Library** to import audio from an earlier standalone installation. The
 standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import
 creates a private copy and leaves the original in place. You can download
 tracks or export a mix to your Workspace Files folder.
+
+**Generate** opens the Library and adds the new track immediately. With Flash,
+the row shows a generation percentage as the model produces the song. Select
+**Listen** as soon as the first audio is ready. Playback may pause while Flash
+renders the next part. Select **Play** for the saved track when generation
+finishes. You can close the tab and reopen the Library to check the same job.
 
 Use **Studio** to place tracks, set levels, preview the mix, and export a stereo
 WAV. Export before closing the page because arrangement edits are held in the

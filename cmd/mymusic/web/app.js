@@ -4,7 +4,12 @@ const form = byId("compose");
 const notice = byId("notice");
 const player = byId("player");
 let tracks = [];
+let libraryItems = [];
+let libraryRevision = 0;
+let submitting = false;
+const watchedJobs = new Set();
 let playingID;
+let livePreview;
 let clips = [];
 let context;
 let playback = [];
@@ -18,6 +23,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function lock(message, reconnect) {
   session = undefined;
+  stopLivePreview();
   playingID = undefined;
   player.pause();
   player.removeAttribute("src");
@@ -26,6 +32,8 @@ function lock(message, reconnect) {
   buffers.clear();
   clips = [];
   tracks = [];
+  libraryItems = [];
+  libraryRevision++;
   for (const id of ["work","transport","tabs","engine"]) byId(id).hidden = true;
   byId("entryMessage").textContent = message;
   byId("connect").hidden = !reconnect;
@@ -85,7 +93,7 @@ function node(tag, text, className) {
   if (className) item.className = className;
   return item;
 }
-async function api(path, body) {
+async function fetchAPI(path, body) {
   const headers = new Headers(body?.headers);
   if (session) {
     headers.set("X-CSRF-Token", session.csrf);
@@ -96,8 +104,12 @@ async function api(path, body) {
     lock("Your Vuno session changed. Reconnect with MyAccounts.", true);
     throw new Error("Your MyAccounts session changed.");
   }
+  return response;
+}
+async function api(path, body) {
+  const response = await fetchAPI(path, body);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed");
+  if (!response.ok) throw Object.assign(new Error(data.error || "Request failed"), {status: response.status});
   return data;
 }
 function post(path, data) {
@@ -134,7 +146,8 @@ byId("quick").onsubmit = event => {
 };
 byId("engine").onclick = () => action(byId("engine"), notice, async () => {
   const settings = await api("settings");
-  byId("connection").textContent = "ACE-Step " + (settings.ready ? "reachable" : "unavailable") + " at " + settings.engine + " · DeepSeek " + (settings.assistant ? "configured" : "off");
+  const engineStatus = settings.message || (settings.ready ? "Generation engine is ready." : "Generation engine is unavailable.");
+  byId("connection").textContent = engineStatus + " " + settings.engine + " · DeepSeek " + (settings.assistant ? "configured" : "off");
   byId("engineSettings").reset();
   byId("engineSettings").elements.Engine.value = settings.engine;
   byId("engineStatus").textContent = "";
@@ -192,8 +205,9 @@ function updateDuration() {
 for (const name of ["AutoDuration", "Lyrics", "BPM", "Seconds", "Instrumental"]) {
   form.elements[name].addEventListener("input", updateDuration);
 }
-form.onsubmit = event => {
+form.onsubmit = async event => {
   event.preventDefault();
+  if (byId("generate").disabled) return;
   const data = Object.fromEntries(new FormData(form));
   data.Seconds = Number(form.elements.Seconds.value);
   data.BPM = Number(data.BPM);
@@ -201,19 +215,25 @@ form.onsubmit = event => {
   data.Instrumental = data.Instrumental === "on";
   data.Describe = !data.Lyrics.trim();
   const status = byId("generationStatus");
-  action(event.submitter, status, async () => {
-    status.textContent = "ACE-Step is generating your song. Keep Vuno open.";
-    let job = await post("generate", data);
-    while (!job.done) {
-      await pause(1500);
-      job = await api("generate/" + job.id);
-    }
-    if (job.error) throw new Error(job.error);
-    const track = job.track;
-    await refresh();
-    status.textContent = track.title + " is in your library.";
-    play(track);
-  });
+  status.textContent = "Submitting your track…";
+  submitting = true;
+  updateGenerateButton();
+  try {
+    const job = await post("generate", data);
+    status.textContent = "";
+    byId("search").value = "";
+    byId("sort").value = "new";
+    updateLibraryItem(jobItem(job));
+    location.hash = "library";
+    navigate();
+    byId("libraryTitle").focus();
+    byId("libraryAnnouncement").textContent = job.track.title + " was added to the library.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    submitting = false;
+    updateGenerateButton();
+  }
 };
 for (const [id,mode,field] of [["lyrics","lyrics","Lyrics"],["refine","prompt","Prompt"]]) {
   byId(id).onclick = () => action(byId(id), byId("generationStatus"), async () => {
@@ -231,6 +251,7 @@ for (const [id,mode,field] of [["lyrics","lyrics","Lyrics"],["refine","prompt","
 const audioURL = track => "audio/" + track.id + "." + track.format;
 function play(track) {
   if (!track) return;
+  stopLivePreview();
   stopMix();
   playingID = track.id;
   player.src = audioURL(track);
@@ -248,9 +269,20 @@ function timeLabel(seconds) {
 
 function updatePlayer() {
   const playButton = byId("toggle");
+  const seek = byId("seek");
+  if (livePreview) {
+    playButton.disabled = false;
+    playButton.textContent = "■";
+    playButton.setAttribute("aria-label", "Stop live preview");
+    seek.disabled = true;
+    seek.value = 0;
+    byId("elapsed").textContent = "Live";
+    byId("total").textContent = "";
+    return;
+  }
+  playButton.disabled = !tracks.length;
   playButton.textContent = player.paused ? "▶" : "Ⅱ";
   playButton.setAttribute("aria-label", player.paused ? "Play" : "Pause");
-  const seek = byId("seek");
   const hasDuration = Number.isFinite(player.duration) && player.duration > 0;
   seek.max = hasDuration ? player.duration : 1;
   seek.value = hasDuration ? player.currentTime : 0;
@@ -263,6 +295,10 @@ for (const event of ["durationchange", "timeupdate", "play", "pause", "ended", "
   player.addEventListener(event, updatePlayer);
 }
 byId("toggle").onclick = () => {
+  if (livePreview) {
+    stopLivePreview();
+    return;
+  }
   if (!playingID) {
     play(tracks[0]);
     return;
@@ -278,11 +314,114 @@ function skipTrack(offset) {
 byId("previous").onclick = () => skipTrack(-1);
 byId("next").onclick = () => skipTrack(1);
 byId("seek").oninput = event => { player.currentTime = Number(event.target.value); };
-byId("volume").oninput = event => { player.volume = Number(event.target.value); };
+byId("volume").oninput = event => {
+  player.volume = Number(event.target.value);
+  if (livePreview) livePreview.gain.gain.value = player.volume;
+};
 updatePlayer();
+
+function updatePreviewButtons() {
+  for (const button of document.querySelectorAll("[data-preview-track]")) {
+    const active = button.dataset.previewTrack === livePreview?.id;
+    button.textContent = active ? "Stop preview" : "Listen";
+    button.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function stopLivePreview() {
+  if (!livePreview) return;
+  const preview = livePreview;
+  livePreview = undefined;
+  preview.cancel.abort();
+  for (const source of preview.sources) source.stop();
+  preview.gain.disconnect();
+  byId("playing").textContent = "Choose a track";
+  updatePlayer();
+  updatePreviewButtons();
+}
+
+async function listenLive(track) {
+  if (livePreview?.id === track.id) {
+    stopLivePreview();
+    return;
+  }
+  stopLivePreview();
+  stopMix();
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  playingID = undefined;
+  const audio = getContext();
+  const gain = audio.createGain();
+  gain.gain.value = player.volume;
+  gain.connect(audio.destination);
+  const preview = {id: track.id, cancel: new AbortController(), sources: new Set(), gain};
+  livePreview = preview;
+  byId("playing").textContent = track.title + " · Live preview";
+  byId("libraryAnnouncement").textContent = "Listening while " + track.title + " generates.";
+  updatePlayer();
+  updatePreviewButtons();
+  let cursor = 0;
+  let available = track.preview.frames;
+  let queuedUntil = 0;
+  let failures = 0;
+  try {
+    await audio.resume();
+    while (livePreview === preview) {
+      const current = libraryItems.find(item => item.id === track.id);
+      if (!current || current.error) break;
+      available = Math.max(available, current.preview?.frames ?? 0);
+      if (cursor >= available || queuedUntil - audio.currentTime > 4) {
+        if (!current.stage && !preview.sources.size) break;
+        await pause(300);
+        continue;
+      }
+      try {
+        const response = await fetchAPI("generate/" + encodeURIComponent(track.id) + "/preview?start=" + cursor,
+          {signal: preview.cancel.signal});
+        if (!response.ok || response.status === 204) throw new Error("Live preview audio is temporarily unavailable.");
+        const bytes = new DataView(await response.arrayBuffer());
+        if (livePreview !== preview) return;
+        if (!bytes.byteLength || bytes.byteLength % 8) throw new Error("The live preview audio is incomplete.");
+        const frames = bytes.byteLength / 8;
+        const buffer = audio.createBuffer(2, frames, 48000);
+        for (let channel = 0; channel < 2; channel++) {
+          const data = buffer.getChannelData(channel);
+          for (let frame = 0; frame < frames; frame++) data[frame] = bytes.getFloat32(frame * 8 + channel * 4, true);
+        }
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.onended = () => {
+          preview.sources.delete(source);
+          source.disconnect();
+        };
+        const when = Math.max(queuedUntil, audio.currentTime + .03);
+        source.start(when);
+        preview.sources.add(source);
+        queuedUntil = when + buffer.duration;
+        cursor += frames;
+        failures = 0;
+      } catch (error) {
+        if (livePreview !== preview) return;
+        if (++failures >= 3) throw error;
+        await pause(1000);
+      }
+    }
+  } catch (error) {
+    if (livePreview === preview) {
+      stopLivePreview();
+      byId("playing").textContent = error.message;
+      byId("libraryAnnouncement").textContent = error.message;
+    }
+  } finally {
+    if (livePreview === preview) stopLivePreview();
+  }
+}
 
 function renderTracks(id, items, emptyMessage) {
   const list = byId(id);
+  const focusedPreview = list.contains(document.activeElement) && document.activeElement.dataset.previewTrack;
   list.replaceChildren();
   if (!items.length) {
     list.append(node("p", emptyMessage, "empty"));
@@ -291,22 +430,55 @@ function renderTracks(id, items, emptyMessage) {
   for (const track of items) {
     const row = node("div",null,"item");
     const details = node("div",null,"item-info");
-    details.append(node("strong",track.title),node("small",track.format.toUpperCase()+" · "+new Date(track.created).toLocaleDateString()));
-    const playButton = node("button","▶","cover");
-    playButton.setAttribute("aria-label","Play "+track.title);
-    playButton.style.setProperty("--hue", [...track.id].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360);
-    playButton.onclick = () => play(track);
+    details.append(node("strong",track.title));
+    const pending = track.stage || track.error;
+    const cover = node(pending ? "div" : "button", pending ? null : "▶", "cover");
+    cover.style.setProperty("--hue", [...track.id].reduce((sum, char) => sum + char.charCodeAt(0) * 7, 0) % 360);
+    row.append(cover, details);
+    if (pending) {
+      cover.setAttribute("aria-hidden", "true");
+      cover.append(node("span", track.error ? "!" : null, track.error ? "cover-error" : "cover-progress"));
+      if (track.error) details.append(node("small","Generation failed","item-error"));
+      const percent = track.preview?.percent;
+      details.append(node("small", percent ? pending + " " + percent + "%" : pending, "item-status"));
+      if (percent && !track.error) {
+        const progress = node("progress", null, "item-progress");
+        progress.max = 100;
+        progress.value = percent;
+        progress.setAttribute("aria-label", "Generation progress for " + track.title);
+        details.append(progress);
+      }
+      if (!track.error && track.preview?.frames) {
+        const active = track.id === livePreview?.id;
+        const previewButton = node("button", active ? "Stop preview" : "Listen", "listen-preview");
+        previewButton.type = "button";
+        previewButton.dataset.previewTrack = track.id;
+        previewButton.setAttribute("aria-pressed", String(active));
+        previewButton.onclick = () => { void listenLive(track); };
+        row.append(previewButton);
+        list.append(row);
+        if (focusedPreview === track.id) previewButton.focus({preventScroll:true});
+        continue;
+      }
+      list.append(row);
+      continue;
+    }
+    details.append(node("small",track.format.toUpperCase()+" · "+new Date(track.created).toLocaleDateString()));
+    cover.type = "button";
+    cover.setAttribute("aria-label","Play "+track.title);
+    cover.onclick = () => play(track);
     const download = node("a","Download","download");
     download.href = audioURL(track);
     download.download = track.title + "." + track.format;
-    row.append(playButton,details,download);
+    row.append(download);
     list.append(row);
+    if (focusedPreview === track.id) cover.focus({preventScroll:true});
   }
 }
 
 function renderLibrary() {
   const query = byId("search").value.toLowerCase().trim();
-  const visible = tracks.filter(track => track.title.toLowerCase().includes(query));
+  const visible = libraryItems.filter(track => track.title.toLowerCase().includes(query));
   const order = byId("sort").value;
   if (order === "old") visible.reverse();
   if (order === "title") visible.sort((a,b) => a.title.localeCompare(b.title));
@@ -315,11 +487,71 @@ function renderLibrary() {
 byId("search").oninput = renderLibrary;
 byId("sort").onchange = renderLibrary;
 async function refresh() {
-  tracks = (await api("library")).sort((a,b) => Date.parse(b.created) - Date.parse(a.created));
+  const revision = ++libraryRevision;
+  const items = await api("library?includeJobs=1");
+  if (revision !== libraryRevision) return;
+  libraryItems = items;
+  renderCollection();
+}
+
+function jobItem(job) {
+  return {...job.track, stage: job.stage, error: job.error, preview: job.preview};
+}
+
+function updateGenerateButton() {
+  byId("generate").disabled = submitting || libraryItems.some(item => item.stage);
+}
+
+function updateLibraryItem(item) {
+  libraryRevision++;
+  libraryItems = [...libraryItems.filter(current => current.id !== item.id), item];
+  renderCollection();
+}
+
+async function watchJob(id) {
+  if (watchedJobs.has(id)) return;
+  watchedJobs.add(id);
+  try {
+    while (!byId("work").hidden && libraryItems.some(item => item.id === id && item.stage)) {
+      await pause(1500);
+      const current = libraryItems.find(item => item.id === id && item.stage);
+      if (!current || byId("work").hidden) return;
+      try {
+        const job = await api("generate/" + id);
+        if (job.done || job.stage !== current.stage || job.preview?.percent !== current.preview?.percent ||
+          job.preview?.frames !== current.preview?.frames) updateLibraryItem(jobItem(job));
+        if (job.done) {
+          byId("libraryAnnouncement").textContent = job.track.title + (job.error ? " failed to generate." : " is ready to play.");
+          return;
+        }
+      } catch (error) {
+        if (error.status === 404) {
+          // A server restart may have saved the track before dropping its job state.
+          try {
+            await refresh();
+          } catch {
+            continue;
+          }
+          if (!libraryItems.some(item => item.id === id) && !byId("work").hidden) {
+            updateLibraryItem({...current, stage: "", error: "Generation was interrupted before the track was saved."});
+          }
+          return;
+        }
+      }
+    }
+  } finally {
+    watchedJobs.delete(id);
+  }
+}
+
+function renderCollection() {
+  libraryItems.sort((a,b) => Date.parse(b.created) - Date.parse(a.created));
+  tracks = libraryItems.filter(item => !item.stage && !item.error);
   renderLibrary();
-  renderTracks("homeTracks", tracks.slice(0,3), "Your imported and generated tracks will appear here.");
-  renderTracks("createTracks", tracks.slice(0,8), "Songs you generate will appear here. You can also import audio from Library.");
-  for (const id of ["toggle", "previous", "next"]) byId(id).disabled = !tracks.length;
+  renderTracks("homeTracks", libraryItems.slice(0,3), "Your imported and generated tracks will appear here.");
+  renderTracks("createTracks", libraryItems.slice(0,8), "Songs you generate will appear here. You can also import audio from Library.");
+  byId("toggle").disabled = !livePreview && !tracks.length;
+  for (const id of ["previous", "next"]) byId(id).disabled = !tracks.length;
   const picker = byId("source");
   const previous = picker.value;
   picker.replaceChildren(...tracks.map(track => {
@@ -329,6 +561,8 @@ async function refresh() {
   }));
   if (tracks.some(track => track.id === previous)) picker.value = previous;
   byId("add").disabled = !tracks.length;
+  updateGenerateButton();
+  for (const item of libraryItems) if (item.stage) void watchJob(item.id);
 }
 byId("import").onchange = () => action(byId("import"),notice,async () => {
   const input = byId("import");
@@ -448,6 +682,7 @@ function schedule(target, items, when) {
 }
 byId("preview").onclick = () => action(byId("preview"),notice,async () => {
   if (!clips.length) throw new Error("Add a clip first.");
+  stopLivePreview();
   stopMix();
   player.pause();
   const attempt = mixOperation;
