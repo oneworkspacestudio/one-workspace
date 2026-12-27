@@ -26,6 +26,7 @@ from slicer_component import slicer_replacements
 from finance_component import finance_replacements
 from news_component import news_component
 from authenticator_component import authenticator_component
+from myagent_component import myagent_component
 
 ROOT=Path(__file__).resolve().parents[1]
 def sha(p):
@@ -115,6 +116,11 @@ def main():
  cache=Path(a.cache).resolve();out=Path(a.out).resolve();cache.mkdir(parents=True,exist_ok=True);out.mkdir(parents=True,exist_ok=True)
  lock=json.loads((ROOT/'organization-components.lock.json').read_text(encoding='utf-8-sig'))
  candidate = any(value for key, value in vars(a).items() if key.endswith('_candidate'))
+ if a.version == '0.3.0-preview.157' and not candidate:
+  pin = lock['myAgentSeed']
+  base = asset(pin, cache, a.seed_archive)
+  component = myagent_component(ROOT, cache, lock['myAgent'], asset)
+  return integrated_build(a, pin, base, cache, out, [component], integration=28)
  if a.version in ('0.3.0-preview.153', '0.3.0-preview.154', '0.3.0-preview.155', '0.3.0-preview.156') and not candidate:
   pin = lock['vunoLivePreviewSeed']
   base = asset(pin, cache, a.seed_archive)

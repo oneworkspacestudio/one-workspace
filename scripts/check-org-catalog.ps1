@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$Catalog)
 $ErrorActionPreference='Stop'
 $cat=Get-Content -LiteralPath $Catalog -Raw|ConvertFrom-Json
-if($cat.installerIntegration -notin @(18,19,20,21,22,23,24,25,26,27)){throw 'Missing installer compatibility guard for complete app-owned runtimes'}
+if($cat.installerIntegration -notin @(18,19,20,21,22,23,24,25,26,27,28)){throw 'Missing installer compatibility guard for complete app-owned runtimes'}
 if($cat.installerIntegration -ge 22){
  $external=@((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../internal/catalog/managed-apps.json') -Raw|ConvertFrom-Json).apps|Where-Object independentDistribution)
  foreach($app in $external){
@@ -38,6 +38,11 @@ if($cat.installerIntegration -ge 26){
 if($cat.installerIntegration -ge 27){
  $pipkin=$cat.apps|Where-Object id -CEQ 'pipkin'
  if(-not $pipkin.oidc -or -not $pipkin.stripPrefix -or $pipkin.route -cne '/pipkin' -or $pipkin.callback -cne '/pipkin/auth/callback' -or $pipkin.port -ne 9053 -or 'accounts' -cnotin $pipkin.depends -or $cat.packages.pipkin.file -cne 'PipkinVoiceStudio.exe' -or $cat.packages.'pipkin-runtime'.file -cne 'PipkinVoiceStudio/runtime.zip' -or -not $cat.packages.'pipkin-contract' -or -not $cat.packages.'pipkin-guide'){throw 'Pipkin Voice Studio managed runtime contract is incomplete'}
+}
+if($cat.installerIntegration -ge 28){
+ $myAgent=$cat.apps|Where-Object id -CEQ 'myagent'
+ if(-not $myAgent.oidc -or -not $myAgent.stripPrefix -or $myAgent.route -cne '/myagent' -or $myAgent.callback -cne '/myagent/auth/callback' -or $myAgent.port -ne 9054 -or 'accounts' -cnotin $myAgent.depends -or $myAgent.health -cne '/healthz' -or $cat.packages.myagent.file -cne 'MyAgent.exe'){throw 'My Agent managed launch contract is incomplete'}
+ foreach($owned in @('myagent-contract','myagent-guide','myagent-notices','myagent-license')){if(-not $cat.packages.$owned){throw "My Agent is missing $owned"}}
 }
 $gameStudio=$cat.apps|Where-Object id -CEQ 'gamestudio'
 if(-not $gameStudio.oidc -or $gameStudio.route -cne '/gamestudio' -or $gameStudio.port -ne 9045 -or $cat.packages.gamestudio.file -cne 'GameStudio.exe' -or -not $cat.packages.'gamestudio-contract'){throw 'Game Studio runtime contract is incomplete'}

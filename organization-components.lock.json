@@ -1,4 +1,24 @@
 {
+  "myAgentSeed": {
+    "repository": "oneworkspacestudio/one-workspace",
+    "tag": "v0.3.0-preview.156",
+    "asset": "workspace-bundle.zip",
+    "sha256": "0ebcfe3ea2e1017926c931a7b7408f7c41e8957d884bfea7b13cf37cb0d7704c"
+  },
+  "myAgent": {
+    "binary": {
+      "repository": "oneworkspacestudio/deepseek-codex",
+      "tag": "v0.1.0-preview.2",
+      "asset": "MyAgent.exe",
+      "sha256": "e6915cf685d0d3be4185cf0e6dae31753c0456934aca16b11fe11f522fc98a10"
+    },
+    "notices": {
+      "repository": "oneworkspacestudio/deepseek-codex",
+      "tag": "v0.1.0-preview.2",
+      "asset": "THIRD-PARTY-LICENSES.txt",
+      "sha256": "1711979bb68a96044dadab245ba9febf3f51935f8e927d91336bde94d80350d3"
+    }
+  },
   "vunoLivePreviewSeed": {
     "repository": "oneworkspacestudio/one-workspace",
     "tag": "v0.3.0-preview.152",

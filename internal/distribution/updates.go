@@ -92,6 +92,7 @@ type updateGroup struct {
 }
 
 var updateGroups = []updateGroup{
+	{"myagent", "My Agent", "one-workspace", []string{"myagent"}},
 	{"pet", "Pet", "one-workspace", []string{"pet"}},
 	{"sunnymoon", "Sunny & Moon", "one-workspace", []string{"sunnymoon"}},
 	{"froststock", "Froststock", "froststock", []string{"froststock"}},
@@ -310,6 +311,9 @@ func suiteUpdateGroups(latest catalog.Catalog) []updateGroup {
 	return groups
 }
 func updatePackageOwner(id string) string {
+	if id == "myagent" || strings.HasPrefix(id, "myagent-") {
+		return "myagent"
+	}
 	if id == "beacon" || strings.HasPrefix(id, "beacon-") {
 		return "beacon"
 	}

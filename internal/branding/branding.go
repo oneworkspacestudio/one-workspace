@@ -72,6 +72,7 @@ func Handler() http.Handler {
 
 func Icon(app string) string {
 	name := map[string]string{
+		"myagent":       "my_agent",
 		"sunnymoon":     "sunny_moon",
 		"froststock":    "froststock",
 		"gamestudio":    "game_studio",

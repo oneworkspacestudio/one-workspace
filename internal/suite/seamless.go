@@ -21,6 +21,7 @@ type appSignIn struct {
 }
 
 var suiteSignIns = []appSignIn{
+	{"myagent", "My Agent", "/myagent", "/api/me", "/myagent/auth/login", "/myagent/auth/logout", []string{"myagent_session"}},
 	{"beacon", "Beacon Dot", "/beacon", "/api/me", "/beacon/auth/login", "/beacon/auth/logout", []string{"beacon_session"}},
 	{"pipkin", "Pipkin Voice Studio", "/pipkin", "/api/me", "/pipkin/auth/login", "/pipkin/auth/logout", []string{"pipkin_session"}},
 	{"wardrobe", "My Wardrobe", "/wardrobe", "/api/me", "/wardrobe/auth/login", "/wardrobe/auth/logout", []string{"wardrobe_session"}},

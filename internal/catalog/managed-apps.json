@@ -2,6 +2,17 @@
   "schema": 1,
   "apps": [
     {
+      "id": "myagent",
+      "name": "My Agent",
+      "route": "/myagent",
+      "repository": "oneworkspacestudio/deepseek-codex",
+      "oidc": true,
+      "foundation": true,
+      "updateGroup": "myagent",
+      "recovery": "app",
+      "sinceIntegration": 28
+    },
+    {
       "id": "survival",
       "name": "My Survival",
       "route": "/survival",

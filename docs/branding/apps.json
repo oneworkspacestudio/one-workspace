@@ -1,5 +1,12 @@
 [
   {
+    "id": "myagent",
+    "icon": "my_agent",
+    "name": "My Agent",
+    "description": "Manage a Windows Codex worker for scoped DeepSeek tasks.",
+    "url": "https://github.com/oneworkspacestudio/deepseek-codex"
+  },
+  {
     "id": "pipkin",
     "icon": "pipkin_voice_studio",
     "name": "Pipkin Voice Studio",
