@@ -61,7 +61,7 @@ func TestPublicLyricsUsesVerifiedTextAndRetainsItOnFormattingFailure(t *testing.
 	const markup = `<p>Site heading<br>Exclude this.</p><div class="prp-pages-output">
 <p>Lanterns gently glow<br>By the quiet stream<sup>[1]</sup></p></div>`
 	const lyrics = "Lanterns gently glow\nBy the quiet stream"
-	const layout = "[Verse 1]\nLanterns gently glow.\nBy the quiet stream."
+	const layout = "[Verse 1]\nLanterns gently glow,\nBy the quiet stream,"
 	edition := lyricEdition{title: "The Lantern", book: "Fixture (1895)", revision: 42, digest: fmt.Sprintf("%x", sha256.Sum256([]byte(lyrics)))}
 	previous := http.DefaultTransport
 	t.Cleanup(func() { http.DefaultTransport = previous })

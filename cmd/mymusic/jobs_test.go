@@ -72,11 +72,10 @@ func TestGenerationTransitionsInLibrary(t *testing.T) {
 		return record
 	}
 	const request = `{"Title":"Library fixture","Prompt":"Fixture brief","Seconds":20,"Instrumental":true}`
-	var started, repeated generationJob
+	var started generationJob
 	call("POST", "/api/generate", request, &started)
-	call("POST", "/api/generate", request, &repeated)
-	if started.ID == "" || started.ID != repeated.ID || started.Track.ID != started.ID || started.Done {
-		t.Fatalf("unexpected jobs: %+v, %+v", started, repeated)
+	if started.ID == "" || started.Track.ID != started.ID || started.Done || started.Position != 0 {
+		t.Fatalf("unexpected first job: %+v", started)
 	}
 	var visible []libraryItem
 	call("GET", "/api/library?includeJobs=1", "", &visible)
@@ -136,5 +135,116 @@ func TestGenerationTransitionsInLibrary(t *testing.T) {
 	data, err := io.ReadAll(response.Body)
 	if response.StatusCode != http.StatusOK || err != nil || !bytes.Equal(data, wavHeader) {
 		t.Fatalf("saved audio: status=%d body=%q err=%v", response.StatusCode, data, err)
+	}
+}
+
+func TestGenerationQueueAdvancesAfterFailureAndSavesCreation(t *testing.T) {
+	var failFirst atomic.Bool
+	submitted := make(chan string, 3)
+	engine := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/release_task":
+			var input struct{ Prompt string }
+			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+				t.Error(err)
+			}
+			submitted <- input.Prompt
+			json.NewEncoder(w).Encode(map[string]any{"code": 200, "data": map[string]string{"task_id": input.Prompt}})
+		case "/query_result":
+			var input struct {
+				IDs []string `json:"task_id_list"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&input); err != nil || len(input.IDs) != 1 {
+				http.Error(w, "bad test input", http.StatusBadRequest)
+				return
+			}
+			if input.IDs[0] == "First" {
+				status := 0
+				if failFirst.Load() {
+					status = 2
+				}
+				fmt.Fprintf(w, `{"code":200,"data":[{"status":%d}]}`, status)
+				return
+			}
+			fmt.Fprint(w, `{"code":200,"data":[{"status":1,"result":"[{\"file\":\"/v1/audio?path=test-job\"}]"}]}`)
+		case "/v1/audio":
+			io.WriteString(w, "RIFF\x00\x00\x00\x00WAVE")
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer engine.Close()
+	app := application{dir: t.TempDir(), config: func() engineSettings { return engineSettings{Engine: engine.URL} }}
+	routes := app.routes()
+	read := func(method, route, body string, target any) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		routes.ServeHTTP(w, httptest.NewRequest(method, route, strings.NewReader(body)))
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), target) != nil {
+			t.Fatalf("%s %s returned %d: %s", method, route, w.Code, w.Body)
+		}
+	}
+	submit := func(title, singer string) generationJob {
+		t.Helper()
+		var job generationJob
+		body, _ := json.Marshal(generation{Title: title, Prompt: title, Lyrics: "A light on the shore", Singer: singer, Seconds: 30})
+		read(http.MethodPost, "/api/generate", string(body), &job)
+		return job
+	}
+	nextEngineRequest := func(want string) {
+		t.Helper()
+		select {
+		case actual := <-submitted:
+			if actual != want {
+				t.Fatalf("engine got %q, want %q", actual, want)
+			}
+		case <-time.After(7 * time.Second):
+			t.Fatalf("engine did not receive %q", want)
+		}
+	}
+	finish := func(id string) generationJob {
+		t.Helper()
+		stop := time.Now().Add(9 * time.Second)
+		for time.Now().Before(stop) {
+			var job generationJob
+			read(http.MethodGet, "/api/generate/"+id, "", &job)
+			if job.Done {
+				return job
+			}
+			time.Sleep(30 * time.Millisecond)
+		}
+		t.Fatal("job did not finish")
+		return generationJob{}
+	}
+	first, second, third := submit("First", ""), submit("Second", "female"), submit("Third", "male")
+	if first.ID == second.ID || second.ID == third.ID || first.Position != 0 || second.Position != 1 || third.Position != 2 {
+		t.Fatalf("unexpected queue positions: %d, %d, %d", first.Position, second.Position, third.Position)
+	}
+	nextEngineRequest("First")
+	select {
+	case unexpected := <-submitted:
+		t.Fatalf("engine started a queued item before the active item finished: %s", unexpected)
+	default:
+	}
+	failFirst.Store(true)
+	nextEngineRequest("Female lead vocals. Second")
+	var waiting generationJob
+	read(http.MethodGet, "/api/generate/"+third.ID, "", &waiting)
+	if waiting.Position != 1 {
+		t.Fatalf("the third job stayed at position %d", waiting.Position)
+	}
+	nextEngineRequest("Male lead vocals. Third")
+	if one, two, three := finish(first.ID), finish(second.ID), finish(third.ID); one.Error == "" || two.Error != "" || three.Error != "" {
+		t.Fatalf("unexpected finish states: %q, %q, %q", one.Error, two.Error, three.Error)
+	}
+	var saved []track
+	read(http.MethodGet, "/api/library", "", &saved)
+	if len(saved) != 2 || !saved[0].HasCreation || !saved[1].HasCreation {
+		t.Fatalf("saved tracks lack reusable inputs: %+v", saved)
+	}
+	var creation generation
+	read(http.MethodGet, "/api/library/"+second.ID+"/creation", "", &creation)
+	if creation.Prompt != "Second" || creation.Lyrics != "A light on the shore" || creation.Singer != "female" {
+		t.Fatalf("stored creation differs from inputs: %+v", creation)
 	}
 }

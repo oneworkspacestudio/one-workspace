@@ -121,8 +121,17 @@ func (song generation) acePayload() (map[string]any, error) {
 	if len(language) < 2 || len(language) > 3 || strings.Trim(language, "abcdefghijklmnopqrstuvwxyz") != "" {
 		return nil, fmt.Errorf("choose a vocal language")
 	}
+	prompt := song.Prompt
+	if !song.Instrumental {
+		switch song.Singer {
+		case "male":
+			prompt = "Male lead vocals. " + prompt
+		case "female":
+			prompt = "Female lead vocals. " + prompt
+		}
+	}
 	body := map[string]any{
-		"prompt": song.Prompt, "lyrics": song.Lyrics, "audio_duration": song.Seconds,
+		"prompt": prompt, "lyrics": song.Lyrics, "audio_duration": song.Seconds,
 		"batch_size": 1, "audio_format": "wav", "vocal_language": language,
 		"thinking": false, "use_format": false, "use_cot_caption": false, "use_cot_language": false,
 	}
@@ -132,7 +141,7 @@ func (song generation) acePayload() (map[string]any, error) {
 	if song.Instrumental {
 		body["lyrics"] = "[Instrumental]"
 	} else if song.Describe && !hasLyrics {
-		body["sample_query"] = song.Prompt
+		body["sample_query"] = prompt
 		body["thinking"] = true
 	}
 	return body, nil
