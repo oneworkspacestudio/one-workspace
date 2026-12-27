@@ -19,9 +19,9 @@
   },
   "pipkinReferenceSeed": {
     "repository": "oneworkspacestudio/one-workspace",
-    "tag": "v0.3.0-preview.156",
+    "tag": "v0.3.0-preview.157",
     "asset": "workspace-bundle.zip",
-    "sha256": "0ebcfe3ea2e1017926c931a7b7408f7c41e8957d884bfea7b13cf37cb0d7704c"
+    "sha256": "573e132a08f8b34fd04bd4c6de1dd585afd95b55a001360909a56fbecca60abc"
   },
   "pipkinVoice": {
     "repository": "fahimc/pipkin-studio",

@@ -123,7 +123,7 @@ def main():
   shutil.copyfile(vuno['inputs']['mymusic']['source'], out / 'Vuno.exe')
   return
  pipkin_seeds = {'0.3.0-preview.151': 'pipkinSeed', '0.3.0-preview.152': 'pipkinNativeSetupSeed',
-                 '0.3.0-preview.157': 'pipkinReferenceSeed'}
+                 '0.3.0-preview.158': 'pipkinReferenceSeed'}
  if a.version in pipkin_seeds and not candidate:
   pin = lock[pipkin_seeds[a.version]]
   base = asset(pin, cache, a.seed_archive)
