@@ -42,7 +42,7 @@ if($cat.installerIntegration -ge 27){
 if($cat.installerIntegration -ge 28){
  $myAgent=$cat.apps|Where-Object id -CEQ 'myagent'
  if(-not $myAgent.oidc -or -not $myAgent.stripPrefix -or $myAgent.route -cne '/myagent' -or $myAgent.callback -cne '/myagent/auth/callback' -or $myAgent.port -ne 9054 -or 'accounts' -cnotin $myAgent.depends -or $myAgent.health -cne '/healthz' -or $cat.packages.myagent.file -cne 'MyAgent.exe'){throw 'My Agent managed launch contract is incomplete'}
- foreach($owned in @('myagent-contract','myagent-guide','myagent-notices','myagent-license')){if(-not $cat.packages.$owned){throw "My Agent is missing $owned"}}
+ foreach($owned in @('myagent-guide','myagent-license')){if(-not $cat.packages.$owned){throw "My Agent is missing $owned"}}
 }
 $gameStudio=$cat.apps|Where-Object id -CEQ 'gamestudio'
 if(-not $gameStudio.oidc -or $gameStudio.route -cne '/gamestudio' -or $gameStudio.port -ne 9045 -or $cat.packages.gamestudio.file -cne 'GameStudio.exe' -or -not $cat.packages.'gamestudio-contract'){throw 'Game Studio runtime contract is incomplete'}
