@@ -1,5 +1,12 @@
 # Pipkin Voice Studio in One Workspace
 
+## Voice Studio 1.1.2
+
+- [Workspace Preview 158](https://github.com/oneworkspacestudio/one-workspace/releases/tag/v0.3.0-preview.158) packages Pipkin source af7f3132ae6bd76f5974915078795d4472302a81 and preserves the Preview 157 Vuno update. The official publisher verified all 997 assets. The public update channel and anonymous downloads of the four Pipkin packages matched the accepted catalog.
+- The source and reference pickers accept WAV, MP3, FLAC and M4A without a native type filter. Android 15 Chrome selected a WAV from Downloads in both fields after camera access was declined. The source waveform and reference preview loaded.
+- Prepare reference previews a 3–24 second crop and can isolate vocals with Demucs. Saved voices reuse the settings and retain the uploaded reference. A real 4.2-second crop produced both 44.1 kHz stems and a 3.54-second voiced target. The conversion fixture stopped later on a missing Seed-VC dependency.
+- Fresh Windows install, owner-only access, WAV selection, saved reference preferences, app-only update from 1.1.1, voice retention and rollback passed. This task published the update without changing the owner's installed second PC.
+
 - Preview 151 adds Pipkin as an optional Windows app at `/pipkin/` with
   owner-only MyAccounts access, package selection, backups, branding and an
   app picker entry. Installer integration 27 requires a verified installer
