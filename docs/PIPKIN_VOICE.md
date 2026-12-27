@@ -14,10 +14,11 @@ the model weights. Managed setup runs the native tools directly on workstations
 where PowerShell script execution is disabled. A compatible NVIDIA GPU is
 recommended for regular use.
 
-1. Open **Singing conversion** or **Speech conversion** and add the source.
-2. Select a reference or saved RVC model. Enable vocal isolation for a recording
-   with backing music. Use individual stems if each singer needs a different
-   voice.
+1. Open **Singing conversion** or **Speech conversion** and add the source
+   recording. Source and reference recordings accept WAV, MP3, FLAC and M4A.
+2. Select a reference or saved RVC model. With Seed-VC or Vevo, open **Prepare
+   reference** to preview a crop and choose **Remove music from reference**.
+   Use individual source stems if each singer needs a different voice.
 3. Convert and check the result with the A/B controls. Save the WAV, vocal stem
    or Pipkin return package.
 

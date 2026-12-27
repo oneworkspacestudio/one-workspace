@@ -20,7 +20,7 @@ import (
 	"github.com/oneworkspacestudio/one-workspace/pkg/apphost"
 )
 
-const Version = "1.1.1"
+const Version = "1.1.2"
 
 type studio struct {
 	host                           *apphost.Host
