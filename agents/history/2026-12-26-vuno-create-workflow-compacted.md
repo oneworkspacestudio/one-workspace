@@ -18,3 +18,13 @@ Go and isolated mobile browser tests covered queue order, continuation after
 failure, both vocal cues, saved-input reuse, and formatting beyond 12,000
 characters. The browser exercised the app with an engine fixture and the
 DeepSeek response was mocked.
+
+Workspace preview.157 published from source 699d935 with Vuno preview.13
+and the signed Android companion preview.28. The publisher verified all
+998 release assets and promoted the public index in 714603a. Anonymous
+downloads matched the tested Windows Vuno binary, its corresponding
+Workspace package and the signed APK. After the cached index refreshed,
+the published Windows updater offered Vuno preview.13 to the preview.12
+fixture. The staged Workspace tests also passed fresh setup, managed
+sign-in, upgrade with Library and account retention, rollback and the
+Vuno entry in the app picker.
