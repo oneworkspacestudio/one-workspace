@@ -31,16 +31,23 @@ import (
 var assets embed.FS
 
 const (
-	version       = "0.1.0-preview.12"
-	defaultEngine = "http://127.0.0.1:8001"
-	maxAudio      = 100 << 20
+	version        = "0.1.0-preview.13"
+	defaultEngine  = "http://127.0.0.1:8001"
+	maxAudio       = 100 << 20
+	maxTextRequest = 2 << 20
 )
 
 type track struct {
-	ID      string    `json:"id"`
-	Title   string    `json:"title"`
-	Format  string    `json:"format"`
-	Created time.Time `json:"created"`
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	Format      string    `json:"format"`
+	Created     time.Time `json:"created"`
+	HasCreation bool      `json:"hasCreation,omitempty"`
+}
+
+type savedTrack struct {
+	track
+	Creation *generation `json:"creation,omitempty"`
 }
 
 func request(ctx context.Context, endpoint, key string, body any) (*http.Response, error) {
@@ -96,6 +103,7 @@ type generation struct {
 	BPM           int
 	AutoDuration  bool
 	VocalLanguage string
+	Singer        string
 	Instrumental  bool
 	Describe      bool
 }
@@ -106,7 +114,7 @@ type application struct {
 	freeze *sync.RWMutex
 }
 
-func (app application) generate(ctx context.Context, body map[string]any, item track, progress func(string, *generationPreview)) error {
+func (app application) generate(ctx context.Context, body map[string]any, item track, song generation, progress func(string, *generationPreview)) error {
 	settings := app.config()
 	engine, key := settings.Engine, settings.ACEKey
 	var preview generationPreview
@@ -207,7 +215,7 @@ func (app application) generate(ctx context.Context, body map[string]any, item t
 			app.freeze.RLock()
 			defer app.freeze.RUnlock()
 		}
-		return app.save(item, res.Body)
+		return app.save(item, res.Body, &song)
 	}
 }
 
@@ -219,10 +227,14 @@ func newTrack(title, format string) (track, error) {
 	if len(title) > 240 {
 		return track{}, errors.New("title is too long")
 	}
-	return track{rand.Text(), title, format, time.Now()}, nil
+	return track{ID: rand.Text(), Title: title, Format: format, Created: time.Now()}, nil
 }
 
-func (app application) save(item track, input io.Reader) error {
+func validTrackID(id string) bool {
+	return len(id) == 26 && strings.Trim(id, "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") == ""
+}
+
+func (app application) save(item track, input io.Reader, song *generation) error {
 	buffer := bufio.NewReader(input)
 	header, _ := buffer.Peek(12)
 	if !audioMatches(item.Format, header) {
@@ -242,7 +254,9 @@ func (app application) save(item track, input io.Reader) error {
 	if err := os.Rename(file.Name(), audioPath); err != nil {
 		return err
 	}
-	if err := platform.SaveJSON(filepath.Join(app.dir, item.ID+".json"), item); err != nil {
+	item.HasCreation = song != nil
+	record := savedTrack{track: item, Creation: song}
+	if err := platform.SaveJSON(filepath.Join(app.dir, item.ID+".json"), record); err != nil {
 		os.Remove(audioPath)
 		return err
 	}
@@ -298,7 +312,7 @@ func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, erro
 		payload["response_format"] = map[string]string{"type": "json_object"}
 	case "format":
 		instruction = formatLyricsInstruction
-		payload["max_tokens"] = 12500
+		payload["max_tokens"] = 32768
 	default:
 		return assistantDraft{}, errors.New("choose a valid DeepSeek draft action")
 	}
@@ -320,8 +334,8 @@ func assist(ctx context.Context, prompt, mode, key string) (assistantDraft, erro
 		return assistantDraft{}, errors.New("DeepSeek's draft was cut short. Try a shorter brief or fewer sections.")
 	}
 	text := strings.TrimSpace(choice.Message.Content)
-	if mode == "format" && (utf8.RuneCountInString(text) > 12000 || !keepsLyricWords(prompt, text)) {
-		return assistantDraft{}, errors.New("DeepSeek returned changed words or exceeded the 12,000-character limit")
+	if mode == "format" && !keepsLyricWords(prompt, text) {
+		return assistantDraft{}, errors.New("DeepSeek changed the lyrics. Your original words were kept.")
 	}
 	if mode != "both" {
 		return assistantDraft{Text: text}, nil
@@ -370,10 +384,24 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 		health, err := readEngineHealth(r.Context(), settings)
 		respond(w, map[string]any{"engine": settings.Engine, "assistant": settings.DeepSeekKey != "", "ready": err == nil && health.Status == "ok", "message": health.Message}, nil)
 	})
+	handle("GET /api/library/{id}/creation", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if !validTrackID(id) {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(app.dir, id+".json"))
+		var item savedTrack
+		if err != nil || json.Unmarshal(data, &item) != nil || item.ID != id || item.Creation == nil {
+			http.NotFound(w, r)
+			return
+		}
+		respond(w, item.Creation, nil)
+	})
 	handle("GET /audio/{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
 		id, format, ok := strings.Cut(name, ".")
-		if !ok || len(id) != 26 || strings.Trim(id, "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") != "" || !validFormat(format) {
+		if !ok || !validTrackID(id) || !validFormat(format) {
 			http.NotFound(w, r)
 			return
 		}
@@ -394,24 +422,27 @@ func (app application) register(mux *http.ServeMux, protect func(http.HandlerFun
 		}
 		item, err := newTrack(decoded, format)
 		if err == nil {
-			err = app.save(item, r.Body)
+			err = app.save(item, r.Body, nil)
 		}
 		respond(w, item, err)
 	})
 	app.generationRoutes(handle)
 	handle("POST /api/assist", func(w http.ResponseWriter, r *http.Request) {
 		var input struct{ Prompt, Lyrics, Mode string }
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 80<<10)).Decode(&input); err != nil {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxTextRequest)).Decode(&input); err != nil {
 			respond(w, nil, errors.New("invalid DeepSeek request"))
 			return
 		}
 		text := strings.TrimSpace(input.Prompt)
 		if input.Mode == "format" {
 			text = strings.TrimSpace(input.Lyrics)
-			if utf8.RuneCountInString(text) > 12000 || len(lyricWords(text)) == 0 {
-				respond(w, nil, errors.New("paste or import lyrics up to 12,000 characters"))
+			if len(lyricWords(text)) == 0 {
+				respond(w, nil, errors.New("paste or import lyrics to format"))
 				return
 			}
+			result, err := formatSongLyrics(r.Context(), text, app.config().DeepSeekKey)
+			respond(w, result, err)
+			return
 		} else if text == "" || utf8.RuneCountInString(text) > 4000 {
 			respond(w, nil, errors.New("enter a music brief first"))
 			return

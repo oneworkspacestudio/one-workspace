@@ -86,7 +86,7 @@ func (edition lyricEdition) draft(ctx context.Context, key string) (assistantDra
 		SourceURL: fmt.Sprintf("https://en.wikisource.org/w/index.php?oldid=%d", edition.revision),
 	}
 	if key != "" {
-		formatted, err := assist(ctx, text, "format", key)
+		formatted, err := formatSongLyrics(ctx, text, key)
 		if err != nil {
 			draft.Note = "DeepSeek formatting was unavailable. The source text was used."
 		} else {

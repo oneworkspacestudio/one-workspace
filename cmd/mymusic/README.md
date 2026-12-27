@@ -19,6 +19,8 @@ length off to enter a duration and see how it compares with the estimate.
 
 Select the vocal language and leave Instrumental clear. Vuno sends supplied
 lyrics and section tags as written, with ACE-Step formatting turned off.
+Set **Singer** to **Male** or **Female** to guide the lead vocal, or choose
+**Auto** to leave that choice to the engine.
 Generated performances can still vary. To diagnose a skipped opening, try just
 the first two verses as a separate generation and compare the results.
 
@@ -68,8 +70,8 @@ the idea to DeepSeek. The music engine generates audio locally. Keys are stored
 in Vuno's protected settings.
 
 Paste lyrics into **Lyrics** or select **Import lyrics** to open a local text
-file. **Format lyrics** asks DeepSeek for line breaks, punctuation and section
-labels. Vuno applies the result when the words still match in order.
+file. **Format lyrics** adds line breaks, numbered verse tags, and a comma at
+the end of each sung line. Vuno keeps the words in order.
 
 To find lyrics from a historical edition, type **Get lyrics for Three Blind Mice**
 in **Music brief** and select **Draft brief & lyrics** or **Draft lyrics**. Vuno
@@ -87,11 +89,15 @@ standalone files are under **%APPDATA%/One Workspace/My Music/Audio**. Import
 creates a private copy and leaves the original in place. You can download
 tracks or export a mix to your Workspace Files folder.
 
-**Generate** opens the Library and adds the new track immediately. With Flash,
+**Generate** opens the Library and adds the new track immediately. Go back
+to **Create** and choose **Queue song** to submit another song while the first
+one renders. Queued songs start in submission order. With Flash,
 the row shows a generation percentage as the model produces the song. Select
 **Listen** as soon as the first audio is ready. Playback may pause while Flash
 renders the next part. Select **Play** for the saved track when generation
 finishes. You can close the tab and reopen the Library to check the same job.
+Choose **Reuse** on a generated track to load its saved brief, lyrics, and
+vocal settings back into **Create**.
 
 Use **Studio** to place tracks, set levels, preview the mix, and export a stereo
 WAV. Export before closing the page because arrangement edits are held in the

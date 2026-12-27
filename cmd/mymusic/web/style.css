@@ -119,6 +119,8 @@ summary { cursor: pointer; font-weight: 650; }
 .item-status { overflow-wrap: anywhere; }
 .item-progress { width: min(100%, 220px); height: 7px; margin: 2px 0; accent-color: #ff9b88; }
 .listen-preview { font-size: .8rem; padding: 6px 9px; }
+.track-actions { display: flex; align-items: center; gap: 4px; }
+.reuse-creation { font-size: .8rem; padding: 6px 9px; }
 @keyframes cover-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .cover-progress { animation: none; } }
 .download { padding: 7px; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; color: var(--muted); font-size: .85rem; }
