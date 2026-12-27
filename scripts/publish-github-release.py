@@ -102,8 +102,16 @@ def pipkin_package_paths():
     }
 
 
+def myagent_package_paths():
+    return {
+        'myagent': 'MyAgent.exe',
+        'myagent-guide': 'docs/MyAgent/guide.md',
+        'myagent-license': 'licenses/MyAgent-LICENSES.txt',
+    }
+
+
 def validate_managed_catalog(catalog):
-    if catalog.get('installerIntegration') != 27:
+    if catalog.get('installerIntegration') != 28:
         raise RuntimeError('Use the current installer contract for complete app-owned runtimes')
     registry = json.loads((ROOT / 'internal/catalog/managed-apps.json').read_text(encoding='utf-8'))['apps']
     independent = {a['id'] for a in registry if a.get('independentDistribution')}
@@ -126,6 +134,9 @@ def validate_managed_catalog(catalog):
     for identifier, path in pipkin_package_paths().items():
         if packages.get(identifier, {}).get('file') != path:
             raise RuntimeError('Pipkin Voice Studio runtime package missing or misplaced: ' + identifier)
+    for identifier, path in myagent_package_paths().items():
+        if packages.get(identifier, {}).get('file') != path:
+            raise RuntimeError('My Agent package missing or misplaced: ' + identifier)
 
 
 def upload_commands(tag, paths, limit=24000):
